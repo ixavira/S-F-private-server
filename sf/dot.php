@@ -2675,19 +2675,20 @@ function dotGoldRewardUnit($acc): int
 	}
 	if ($units) {
 		sort($units, SORT_NUMERIC);
-		return max(100, min(2000000000, (int) $units[intdiv(count($units), 2)]));
+		$unitCap = (int)($GLOBALS['economyGoldUnitCap'] ?? 2500000) * 100;
+		return max(100, min(intdiv($unitCap, 300), (int) $units[intdiv(count($units), 2)]));
 	}
 
 	$lvl = max(1, (int) ($data['lvl'] ?? 1));
 	$unit = 0;
-	if (class_exists('Account') && is_callable(['Account', 'getQuestGold'])) {
-		try { $unit = (int) Account::getQuestGold($lvl, 1.0); } catch (Throwable $e) { $unit = 0; }
+	if (class_exists('Account') && is_callable(['Account', 'getEconomyGoldUnit'])) {
+		try { $unit = (int) Account::getEconomyGoldUnit($lvl, 1.0); } catch (Throwable $e) { $unit = 0; }
 	}
 	if ($unit <= 0) {
 		$a = (float) $lvl * $lvl * ($lvl * 3 + 7);
 		$b = (float) $lvl * $lvl * ($lvl * 2 + 7);
 		$unit = (int) round(((($a + $b) / 2) / 9) + $lvl + 2.5);
-		$unitCap = max(100, (int) floor(((int) ($GLOBALS['tavernQuestBaseGoldCap'] ?? 10000000) * 100) / 4));
+		$unitCap = (int)($GLOBALS['economyGoldUnitCap'] ?? 2500000) * 100;
 		$unit = min($unit, $unitCap);
 	}
 	return max(100, min(2000000000, $unit));

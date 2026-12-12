@@ -2,7 +2,7 @@
     "version": 1,
     "settings": {
         "questMushEventAmount": 1,
-        "tavernQuestHardGoldCap": 200000000
+        "tavernQuestHardGoldCap": 40000000
     },
     "shop": {},
     "mystic": {},

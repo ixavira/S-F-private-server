@@ -1938,13 +1938,6 @@ body.wc-logged-out #wc-bar,
 body.wc-logged-out #wc-bugov { display: none !important; }
 </style>
 
-<?php /* ═══ SATIŞ DUYURUSU (2026-09-28) ═══════════════════════════════════════════
-   Yükleme perdesi (#sfLoad) kalkınca "RoadPVP.online is for sale" kutusu açılır;
-   oyuncu kapatıp devam eder. Kutu açıkken tuş/tıklama oyuna gitmez, kapanınca
-   DOM'da iz bırakmaz. Ayrıntı: sf/sale_notice.php — KAPATMAK için o dosyayı
-   silmek ya da adını değiştirmek yeter (yoksa burası tek bayt basmaz). */
-$saleNoticeMode = 'game';
-if (is_file(__DIR__ . '/sf/sale_notice.php')) { include __DIR__ . '/sf/sale_notice.php'; } ?>
   <!-- Alert Window Start part -->
   <!-- Alert window end part -->
 </body>

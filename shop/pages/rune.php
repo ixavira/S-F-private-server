@@ -1,90 +1,17 @@
 <?php
-/**
- * shop/pages/rune.php — ARENA RÜN PAKETLERİ (ROADMAP F-8)
- *
- * ★ SAYFA SÖZLEŞMESİ: `shop/index.php` bu dosyayı HTML'den ÖNCE require eder,
- *   çıktıyı `sf_shop_render()` çağırarak alır (D-50 EK-3).
- *
- * ★★ BÜYÜK SAYI UYARISI: `players.arena_rune` VARCHAR'da büyük sayı tutar.
- *   `arena_rune = arena_rune + :n` gibi SQL toplaması YAZILMAZ — MySQL değeri
- *   DOUBLE'a çevirip hassasiyet kaybeder ve rünler sessizce bozulur. Toplama
- *   PHP'de oyunun kendi `Misc::addBigIntStrings()`'iyle yapılır.
- *
- * ★★ TAVAN (kullanıcı bildirdi 2026-07-21: "2000 alıyorum ama 1000'i geçmiyor"):
- *   Rünün İŞE YARAR sınırı `settings.php` → `$arena_rune_math_cap` (varsayılan 1000).
- *   `Misc::getArenaRuneForMath()` bu sınırın üstünü kırpar; kırpılmış değer HEM
- *   ekranda gösterilen sayı HEM üretim bonusudur:
- *       bonus = kırpılmış_rün / 100 × 5   →   üretim = ... × bonus
- *   Yani sınır üstü rün TAMAMEN işlevsizdir. Bu sayfa artık:
- *     · tavanı aşan paket SATMAZ (sunucu tarafında da engellenir)
- *     · kalan boşluğa sığmayan paketleri gizler
- *     · boşluk küçükse "tam doldur" seçeneği sunar
- *
- * ⚠️ `renew = 1`: oyuncu oyundayken rün sayacı tazelensin.
- */
-
 declare(strict_types=1);
 
 require_once dirname(__DIR__, 2) . '/sf/misc.php';
 
-/** İşe yarar rün tavanı — Misc::getArenaRuneForMath() ile AYNI kaynak. */
-if (!function_exists('sf_rune_cap')) {
-function sf_rune_cap(): int
-{
-    return max(1, (int) ($GLOBALS['arena_rune_math_cap'] ?? 1000));
-}
-
-/** Oyuncunun rünü (ham, büyük sayı olabilir) → tamsayı, tavana kırpılmadan. */
-function sf_rune_owned(array $player): int
-{
-    $raw = Misc::normalizeUnsignedIntString((string) ($player['arena_rune'] ?? '0'));
-    // Tavanın çok üstündeki değerler için bile güvenli: 10 hane üstünü tavan say.
-    return (strlen($raw) > 10) ? PHP_INT_MAX : (int) $raw;
-}
-
-/** Tavana kadar kalan boşluk. */
-function sf_rune_headroom(array $player): int
-{
-    return max(0, sf_rune_cap() - sf_rune_owned($player));
-}
-
-/** Tam doldurma fiyatı (kalan boşluk × birim fiyat, yukarı yuvarlanır). */
-function sf_rune_fill_price(array $SHOP, int $headroom): int
-{
-    $unit = (float) ($SHOP['rune']['fill_price_per_rune'] ?? 0.4);
-    return max(1, (int) ceil($headroom * $unit));
-}
-}
-
-/* ═══ POST — include zamanında, fonksiyonun DIŞINDA ═════════════════════ */
+require_once dirname(__DIR__, 2) . '/sf/ArenaHelper.php';
 
 $pid = (int) $player['ID'];
-
-if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST'
-    && in_array($_POST['action'] ?? '', ['buyrune', 'fillrune'], true)) {
-
-    $cap      = sf_rune_cap();
-    $owned    = sf_rune_owned($player);
-    $headroom = max(0, $cap - $owned);
-    $isFill   = ($_POST['action'] === 'fillrune');
-
-    if ($isFill) {
-        $amount = $headroom;
-        $price  = sf_rune_fill_price($SHOP, $headroom);
-    } else {
-        $pack   = $SHOP['rune']['packs'][(int) ($_POST['pack'] ?? 0)] ?? null;
-        $amount = $pack ? (int) $pack['amount'] : 0;
-        $price  = $pack ? (int) $pack['price'] : 0;
-    }
-
-    if (!$isFill && $amount <= 0) {
+if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST' && ($_POST['action'] ?? '') === 'buyrune') {
+    $pack = $SHOP['rune']['packs'][(int) ($_POST['pack'] ?? 0)] ?? null;
+    $amount = (int) ($pack['amount'] ?? 0);
+    $price = (int) ($pack['price'] ?? 0);
+    if ($amount <= 0 || $price <= 0) {
         $msg = ['type' => 'err', 'text' => 'Unknown pack.'];
-    } elseif ($headroom <= 0) {
-        $msg = ['type' => 'err', 'text' => 'You already have the maximum of ' . nf($cap) . ' runes.'];
-    } elseif ($amount > $headroom) {
-        /* ★ TAVAN KORUMASI: kullanılamayacak rün SATILMAZ. */
-        $msg = ['type' => 'err', 'text' => 'That pack would go over the ' . nf($cap)
-            . ' rune limit — you can only take ' . nf($headroom) . ' more.'];
     } elseif ((int) $player['mush'] < $price) {
         $msg = ['type' => 'err', 'text' => 'You need ' . nf($price - (int) $player['mush']) . ' more mushrooms.'];
     } else {
@@ -114,18 +41,10 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST'
 if (!function_exists('sf_shop_render')) {
 function sf_shop_render(array $player, array $SHOP, ?array $msg): void
 {
-    $cap      = sf_rune_cap();
-    $owned    = sf_rune_owned($player);
-    $headroom = max(0, $cap - $owned);
-    $mush     = (int) ($player['mush'] ?? 0);
-    $full     = ($headroom <= 0);
-    /* Bonus, oyunun kendi formülü: kırpılmış rün / 100 × 5 (sf/account.php:567) */
-    $bonus    = max(1, (int) round((min($owned, $cap) / 100) * 5));
-
-    /* Boşluğa SIĞAN paketler — sığmayan gösterilmez (oyuncu boşa tıklamasın). */
-    $fitting = array_filter($SHOP['rune']['packs'], fn($p) => (int) $p['amount'] <= $headroom);
-    /* Tam doldurma: boşluk var ama en küçük paket bile sığmıyorsa asıl işe yarayan seçenek. */
-    $fillPrice = $full ? 0 : sf_rune_fill_price($SHOP, $headroom);
+    $owned = Misc::getArenaRuneForMath($player['arena_rune'] ?? '0');
+    $mush = (int) ($player['mush'] ?? 0);
+    $bonus = ArenaHelper::runeMultiplier($owned);
+    $format = static fn(string $digits): string => preg_replace('/(?<=\d)(?=(\d{3})+$)/', ',', $digits);
     ?>
     <div class="card">
       <h1>Arena Runes</h1>
@@ -139,16 +58,13 @@ function sf_shop_render(array $player, array $SHOP, ?array $msg): void
         <div class="item">
           <img class="ico" src="img/rune.png" alt="">
           <div class="t">Your runes</div>
-          <div class="p" style="color:<?= $full ? '#7bbf6a' : 'var(--gf-gold-bright)' ?>">
-            <?= nf(min($owned, $cap)) ?> / <?= nf($cap) ?>
-          </div>
-          <div class="d"><?= $full ? 'at maximum' : nf($headroom) . ' more possible' ?></div>
+          <div class="p" style="overflow-wrap:anywhere"><?= $format($owned) ?></div>
         </div>
         <div class="item">
           <img class="ico" src="img/arena.png" alt="">
           <div class="t">Production bonus</div>
-          <div class="p">&times;<?= nf($bonus) ?></div>
-          <div class="d">max &times;<?= nf((int) round(($cap / 100) * 5)) ?> at the limit</div>
+          <div class="p" style="overflow-wrap:anywhere">&times;<?= $format($bonus) ?></div>
+          <div class="d">+1 to the multiplier for every 20 runes</div>
         </div>
         <div class="item">
           <img class="ico" src="img/mush.png" alt="">
@@ -190,18 +106,7 @@ function sf_shop_render(array $player, array $SHOP, ?array $msg): void
 
     <h2 style="margin-top:18px">Buy runes</h2>
     <div class="card">
-      <?php if ($full): ?>
-        <div class="d" style="text-align:center;padding:8px 0">
-          You are at the maximum of <b><?= nf($cap) ?></b> runes. Anything above this limit
-          would not count towards your production bonus, so there is nothing to buy.
-        </div>
-      <?php else: ?>
-        <div class="d" style="text-align:center;padding:4px 0 10px">
-          You can take <b><?= nf($headroom) ?></b> more rune<?= $headroom === 1 ? '' : 's' ?>
-          before reaching the limit.
-        </div>
-
-        <?php foreach ($fitting as $id => $pack):
+        <?php foreach ($SHOP['rune']['packs'] as $id => $pack):
               $price = (int) $pack['price'];
               $amt   = (int) $pack['amount']; ?>
           <form method="post" style="margin:0 0 10px">
@@ -219,35 +124,8 @@ function sf_shop_render(array $player, array $SHOP, ?array $msg): void
           </form>
         <?php endforeach; ?>
 
-        <?php /* Kalan boşluk hiçbir pakete denk gelmiyorsa TAM DOLDUR seçeneği.
-                 Ayrıca paketler sığsa bile tam doldurma her zaman kullanışlıdır. */ ?>
-        <form method="post" style="margin:0">
-          <input type="hidden" name="action" value="fillrune">
-          <div>
-            <button type="submit" <?= $mush >= $fillPrice ? '' : 'disabled' ?>>
-              <?php if ($mush >= $fillPrice): ?>
-                Fill to <?= nf($cap) ?> — <?= nf($headroom) ?> runes for <?= nf($fillPrice) ?> mushrooms
-              <?php else: ?>
-                Fill to <?= nf($cap) ?> — need <?= nf($fillPrice - $mush) ?> more mushrooms
-              <?php endif; ?>
-            </button>
-          </div>
-        </form>
-
-        <?php if (!$fitting): ?>
-          <div class="d" style="text-align:center;padding:10px 0 0">
-            No pack fits in the remaining <b><?= nf($headroom) ?></b> runes — use
-            <b>Fill to <?= nf($cap) ?></b> above.
-          </div>
-        <?php endif; ?>
-      <?php endif; ?>
     </div>
-
-    <div class="d" style="margin-top:14px;line-height:1.6">
-      Runes raise your arena manager production. Only the first <b><?= nf($cap) ?></b> runes count —
-      anything above that is ignored by the game, so the shop will never sell you more than you
-      can use. Larger packs cost less per rune.
-    </div>
+    <div class="sub">All runes count toward production. Larger packs cost less per rune.</div>
     <?php
 }
 }

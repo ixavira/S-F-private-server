@@ -3,6 +3,7 @@
 // Tek kaynak sf/godmayhem.php; burada `gm_bonus()` / `gm_mult()` ile okunur.
 // Bonus yokken gm_mult() tam olarak 1.0 döner → hiçbir hesabı değiştirmez.
 require_once __DIR__ . '/godmayhem.php';
+require_once __DIR__ . '/ArenaHelper.php';
 // Süreli XP/altın boost (ROADMAP F-1). Boost yokken sf_boost_mult() tam 1.0 döner →
 // hiçbir hesabı değiştirmez. addExp() ve gm_mult() bu fonksiyonları kullanır.
 require_once __DIR__ . '/boost.php';
@@ -181,20 +182,8 @@ class Account extends Player {
 		$this->achievments = new Achievments($playerData["achiData"]);
 	}
 
-	private function getArenaRuneForMath(): int {
+	private function getArenaRuneForMath(): string {
 		return Misc::getArenaRuneForMath($this->data['arena_rune'] ?? 0);
-	}
-
-	private function clampArenaClientNumber($value): int {
-		if (!is_numeric($value)) return 0;
-		$defaultMaxClient = 9007199254740991.0; // JS Number.MAX_SAFE_INTEGER
-		$configuredMax = isset($GLOBALS['arena_client_number_cap']) ? (float)$GLOBALS['arena_client_number_cap'] : $defaultMaxClient;
-		if (!is_finite($configuredMax) || $configuredMax <= 0) $configuredMax = $defaultMaxClient;
-		$maxClient = min($configuredMax, (float)PHP_INT_MAX);
-		$v = (float)$value;
-		if (!is_finite($v) || $v <= 0) return 0;
-		if ($v >= $maxClient) return (int)$maxClient;
-		return (int)floor($v);
 	}
 
 	public function unlockFeature($forceDungeons = false) {
@@ -550,150 +539,56 @@ class Account extends Player {
 	 * Returns true if any production was collected or a building was restarted.
 	 */
 	public function tickArenaManager() {
-		$arena = $GLOBALS['arena'];
-		$arena_multiply = $GLOBALS['arena_multiply'];
-		$arena_calculator = $GLOBALS['arena_calculator'];
-		$most = time();
-		$changed = false;
+		$now = time();
+		$collected = '0';
+		$updates = [];
+		$conditions = [];
+		$previous = [];
+		$production = null;
+		for ($id = 1; $id <= 10; ++$id) {
+			$key = 'arena_manager_'.$id;
+			$level = (int)($this->data[$key] ?? 0);
+			$end = (int)($this->data[$key.'_end'] ?? 0);
+			if (!$level || $end > $now) continue;
 
-		$arena_dollar_collected = isset($this->data['arena_dollar']) ? (float)$this->data['arena_dollar'] : 0;
-		$current_temp_val = isset($this->data['arena_rune_temp']) ? (float)$this->data['arena_rune_temp'] : 0;
-		$current_runes = $this->getArenaRuneForMath();
-		$sacrifice_bonus = round(($current_runes/100)*5);
-		if($sacrifice_bonus < 1) $sacrifice_bonus = 1;
-
-		$boost_money = isset($this->data['arena_boost_money']) ? explode(',', $this->data['arena_boost_money']) : array_fill(0, 10, 0);
-		$boost_speed = isset($this->data['arena_boost_speed']) ? explode(',', $this->data['arena_boost_speed']) : array_fill(0, 10, 0);
-
-		// SELF-HEALING
-		if ($current_temp_val < $arena_dollar_collected) {
-			$GLOBALS['db']->exec("UPDATE players SET arena_rune_temp = ".$arena_dollar_collected." WHERE ID = ".$this->data["ID"]);
-			$this->data['arena_rune_temp'] = $arena_dollar_collected;
-			$current_temp_val = $arena_dollar_collected;
+			$production ??= ArenaHelper::production($this->data);
+			[$amount, $seconds] = $production[$id];
+			if ($end > 0) $collected = bcadd($collected, $amount, 0);
+			$updates[$key.'_start'] = $now;
+			$updates[$key.'_end'] = $now + $seconds;
+			$conditions[] = "$key = ? AND {$key}_end = ?";
+			array_push($previous, $level, $end);
 		}
+		if (!$updates) return false;
 
-		for($b=0;$b<10;$b++)
-		{
-			$c = $b+1;
-			$level = isset($this->data['arena_manager_'.$c]) ? (int)$this->data['arena_manager_'.$c] : 0;
-			if($level == 0) continue;
-
-			$timer_end = isset($this->data['arena_manager_'.$c.'_end']) ? (int)$this->data['arena_manager_'.$c.'_end'] : 0;
-
-			if($timer_end < $most)
-			{
-				$plusz_ido = $arena[$c][2];
-				if($level > 25 && $level < 50){$plusz_ido = $arena_calculator[$c][1];}
-				if($level > 50 && $level < 100){$plusz_ido = $arena_calculator[$c][2];}
-				if($level > 100 && $level < 250){$plusz_ido = $arena_calculator[$c][3];}
-				if($level > 250 && $level < 500){$plusz_ido = $arena_calculator[$c][4];}
-				if($level > 500 && $level < 1000){$plusz_ido = $arena_calculator[$c][5];}
-				if($level > 1000 && $level < 2500){$plusz_ido = $arena_calculator[$c][6];}
-				if($level > 2500 && $level < 5000){$plusz_ido = $arena_calculator[$c][7];}
-				if($level > 5000 && $level < 10000){$plusz_ido = $arena_calculator[$c][8];}
-				if($level > 10000 ){$plusz_ido = $arena_calculator[$c][9];}
-
-				if($timer_end > 0) {
-					// Apply Money Boost Multiplier: Gold(1) = 2x, Platinum(2) = 4x
-					$bm = (isset($boost_money[$b]) && $boost_money[$b] > 0) ? pow(2, (int)$boost_money[$b]) : 1;
-					$production = (($level * $arena[$c][1]) * $arena_multiply) * $sacrifice_bonus * $bm;
-					// ★ God Mayhem `arena_money` — kazanılan arena parası.
-					$production = round($production * gm_mult($this->data, 'arena_money'));
-					$arena_dollar_collected += $production;
-					// ★ `arena_rune_speed` — rün birikimi AYRI çarpanla (para ile aynı havuzdan
-					//   besleniyor ama upgrade'ler bağımsız; ikisini tek çarpana bağlamak yanlış olur).
-					$runeGain = round($production * gm_mult($this->data, 'arena_rune_speed'));
-					$current_temp_val += $runeGain;
-					$GLOBALS['db']->exec("UPDATE players SET arena_rune_temp = arena_rune_temp + ".$runeGain." WHERE ID = ".$this->data["ID"]);
-				}
-
-				// Speed Boost logic: If active, time is halved
-				if (isset($boost_speed[$b]) && $boost_speed[$b] > 0) {
-					$plusz_ido = floor($plusz_ido / 2);
-				}
-				// ★ God Mayhem `arena_money_time` — üretim BEKLEME SÜRESİNİ kısaltır (yüzde).
-				//   Süre kısalınca aynı sürede daha çok tur döner = daha çok para.
-				$__gmArenaTime = gm_bonus($this->data, 'arena_money_time');
-				if ($__gmArenaTime > 0) {
-					$plusz_ido = max(1, (int) floor($plusz_ido * (1 - ($__gmArenaTime / 100))));
-				}
-
-				$new_start = $most;
-				$new_end = $most + $plusz_ido;
-				
-				$GLOBALS['db']->exec("UPDATE players SET arena_dollar=".$arena_dollar_collected.", arena_manager_".$c."_start = ".$new_start.", arena_manager_".$c."_end=".$new_end." WHERE ID = ".$this->data["ID"]);
-				
-				// Keep local data synced
-				$this->data['arena_dollar'] = $arena_dollar_collected;
-				$this->data['arena_manager_'.$c.'_start'] = $new_start;
-				$this->data['arena_manager_'.$c.'_end'] = $new_end;
-				$this->data['arena_rune_temp'] = $current_temp_val;
-				
-				$changed = true;
-			}
-		}
-
-		return $changed;
+		// Commit timers and balances together. A stale tick must never overwrite a purchase.
+		[$updates['arena_dollar'], $updates['arena_rune_temp']] = ArenaHelper::credit($this->data, $collected);
+		$set = implode(' = ?, ', array_keys($updates)).' = ?';
+		$stmt = $GLOBALS['db']->prepare("UPDATE players SET $set WHERE ID = ? AND arena_dollar = ? AND arena_rune_temp = ? AND ".implode(' AND ', $conditions));
+		$stmt->execute(array_merge(array_values($updates), [
+			$this->data['ID'], $this->data['arena_dollar'], $this->data['arena_rune_temp']
+		], $previous));
+		if (!$stmt->rowCount()) return false;
+		$this->data = array_replace($this->data, $updates);
+		return true;
 	}
 
 	public function getIdleSave() {
-		$arenamanager = [];
-		$arenamanager[0] = "0";
-		$arenamanager[1] = "0";
-		
-		for($i=1;$i<=11;$i++)
-		{
-			if($i == 11) $arenamanager[11] = isset($this->data['arena_manager_10']) ? (int)$this->data['arena_manager_10'] : 1;
-			else $arenamanager[$i+1] = isset($this->data['arena_manager_'.$i]) ? (int)$this->data['arena_manager_'.$i] : 1;
-		}
-		
-		$arena = $GLOBALS['arena'];
-		$arena_multiply = $GLOBALS['arena_multiply'];
-		$sacrifice_multiply = $GLOBALS['sacrifice_multiply'];
-		$current_runes = $this->getArenaRuneForMath();
-		$sacrifice_bonus = round(($current_runes/100)*5);
-		if($sacrifice_bonus < 1) $sacrifice_bonus = 1;
-
-		$boost_money = isset($this->data['arena_boost_money']) ? explode(',', $this->data['arena_boost_money']) : array_fill(0, 10, 0);
-		$boost_speed = isset($this->data['arena_boost_speed']) ? explode(',', $this->data['arena_boost_speed']) : array_fill(0, 10, 0);
-		
-		$defaultMoneyCap = 9007199254740991.0;
-		$moneyCap = isset($GLOBALS['arena_dollar_cap']) ? (float)$GLOBALS['arena_dollar_cap'] : $defaultMoneyCap;
-		if (!is_finite($moneyCap) || $moneyCap <= 0) $moneyCap = $defaultMoneyCap;
-		$current_temp = isset($this->data['arena_rune_temp']) ? (float)$this->data['arena_rune_temp'] : 0;
-		$current_dollar = isset($this->data['arena_dollar']) ? (float)$this->data['arena_dollar'] : 0;
-		$moneyFixed = false;
-		if (!is_finite($current_temp) || $current_temp < 0) {
-			$current_temp = 0;
-			$moneyFixed = true;
-		}
-		if (!is_finite($current_dollar) || $current_dollar < 0) {
-			$current_dollar = 0;
-			$moneyFixed = true;
-		}
-		if ($current_temp > $moneyCap) {
-			$current_temp = $moneyCap;
-			$moneyFixed = true;
-		}
-		if ($current_dollar > $moneyCap) {
-			$current_dollar = $moneyCap;
-			$moneyFixed = true;
-		}
-		if ($moneyFixed) {
-			$GLOBALS['db']->exec("UPDATE players SET arena_dollar = ".$current_dollar.", arena_rune_temp = ".$current_temp." WHERE ID = ".$this->data['ID']);
-			$this->data['arena_dollar'] = $current_dollar;
-			$this->data['arena_rune_temp'] = $current_temp;
-		}
-		$arenamanager[74] = $this->clampArenaClientNumber(floor($current_temp / 10000));
-		
-		for($i=12;$i<22;$i++)
-		{
-			$b = $i - 11;
-			$level = isset($this->data['arena_manager_'.$b]) ? (int)$this->data['arena_manager_'.$b] : 0;
-			// Apply Money Boost Multiplier
-			$bm = (isset($boost_money[$b-1]) && $boost_money[$b-1] > 0) ? pow(2, (int)$boost_money[$b-1]) : 1;
-			$prodVal = ($level > 0) ? ($level * $arena[$b][1] * $arena_multiply) * $sacrifice_bonus * $bm : 0;
-			$arenamanager[$i] = $this->clampArenaClientNumber($prodVal);
+		$arenamanager = array_fill(0, 150, 0);
+		[$arenamanager[71]] = ArenaHelper::balances($this->data);
+		$arenamanager[74] = ArenaHelper::sacrifice($this->data);
+		$arenamanager[75] = $this->getArenaRuneForMath();
+		$boost_money = explode(',', $this->data['arena_boost_money'] ?? '');
+		$boost_speed = explode(',', $this->data['arena_boost_speed'] ?? '');
+		foreach (ArenaHelper::production($this->data) as $id => [$amount]) {
+			$level = (int)($this->data['arena_manager_'.$id] ?? 0);
+			$arenamanager[1 + $id] = $level;
+			$arenamanager[11 + $id] = $amount;
+			// Unity reads four price arrays. MAX displays the next single price as its minimum.
+			$prices = ArenaHelper::prices($GLOBALS['arena'][$id][0], $level);
+			foreach ([1 => 76, 10 => 86, 25 => 96, 100 => 106] as $qty => $offset) {
+				$arenamanager[$offset + $id] = $prices[$qty];
+			}
 		}
 
 		/* ★ HIZ ve PARA yukseltmeleri TERS YAZILIYORDU (2026-08-09).
@@ -712,23 +607,6 @@ class Account extends Player {
 			$arenamanager[42+$b] = isset($boost_speed[$b]) ? (int)$boost_speed[$b] : 0; // upgradefactorspeed
 			$arenamanager[52+$b] = isset($boost_money[$b]) ? (int)$boost_money[$b] : 0; // upgradefactormoney
 		}
-		
-		$arenamanager[71] = $this->clampArenaClientNumber($current_dollar);
-		
-		for($b=1;$b<=10;$b++)
-		{
-			$lv = isset($this->data['arena_manager_'.$b]) ? (int)$this->data['arena_manager_'.$b] : 0;
-			$is_locked = ($lv == 0);
-			$base_unit_cost = ($is_locked) ? (float)$arena[$b][0] : ArenaHelper::getCost($arena[$b][0], $lv);
-			
-			$arenamanager[76+$b] = $this->clampArenaClientNumber($base_unit_cost); // 1x
-			$arenamanager[86+$b] = $this->clampArenaClientNumber($base_unit_cost * 10);
-			$arenamanager[96+$b] = $this->clampArenaClientNumber($base_unit_cost * 25);
-			$arenamanager[106+$b] = $this->clampArenaClientNumber($base_unit_cost * 100);
-			$arenamanager[116+$b] = $this->clampArenaClientNumber(ArenaHelper::getMaxBuy($arena[$b][0], $lv, $current_dollar));
-		}
-		
-		$arenamanager[75] = $this->clampArenaClientNumber($current_runes);
 		// Randomized Merchant Offers (Indices 65-70)
 		$merchant_items_raw = isset($this->data['arena_merchant_items']) ? (string)$this->data['arena_merchant_items'] : "0:0,0:0,0:0";
 		$merchant_items = explode(',', $merchant_items_raw);
@@ -894,11 +772,7 @@ class Account extends Player {
 			$arenamanager[32+$b] = isset($this->data['arena_manager_'.$c.'_end']) ? $this->data['arena_manager_'.$c.'_end'] : 0;
 		}
 
-		for($i=0;$i<150;$i++) if(!isset($arenamanager[$i])) $arenamanager[$i] = 0;
-
-		$string = "1";
-		for($i=0;$i<150;$i++) $string .= "/" . $arenamanager[$i];
-		return $string;
+		return '1/'.implode('/', $arenamanager);
 	}
 
 	public function getPlayerSave() {
@@ -945,12 +819,6 @@ class Account extends Player {
 		$ret[461] = self::getGuildBonusNew($this->data['guild'], 'guild_skill_instructor');
 		$ret[462] = self::getGuildBonusNew($this->data['guild'], 'guild_skill_treasure');
 		$ret[521] = $this->data["noinv"];
-		//	if ($this->data['rune_xp'] == 1) {
-		//        $expBonus += 0.30;
-		//    }
-		//    if ($this->data['rune_gold'] == 1) {
-		//        $goldBonus += 0.30;
-		//    }
 		// $SF_QUEST_DURATION_1 = 241;
 		$ret[241] = $this->data['quest_dur1'];
 		$ret[242] = $this->data['quest_dur2'];
@@ -998,10 +866,7 @@ class Account extends Player {
 		$ret[238] = $this->questBackground($this->data['quest_exp1']);
 		$ret[239] = $this->questBackground($this->data['quest_exp2']);
 		$ret[240] = $this->questBackground($this->data['quest_exp3']);
-		/* Tavern offer values must be the exact final rewards. The old path applied
-		   only album/guild/tower here, then additional Premium/Boost/God Mayhem
-		   multipliers at payout. At high level those values overflowed the client's
-		   signed reward fields and the quest giver disappeared. */
+		// The Unity client reads questoffer_gold as Int64 silver, including all bonuses.
 		for($questSlot = 1; $questSlot <= 3; $questSlot++){
 			$questReward = $this->getTavernQuestReward($questSlot);
 			$ret[279 + $questSlot] = $questReward['exp'];
@@ -3797,6 +3662,7 @@ class Account extends Player {
 		}
 	}
 	public function questStart($quest){
+		if ($quest < 1 || $quest > 3) exit('&Error:invalid quest');
 		// TODO: Warn about not recieving item // Done by Jack in req.php 
 		if($this->data['mount_time'] > $GLOBALS["CURRTIME"])
 			$mountMultiplier = [0.9, 0.8, 0.7, 0.5][$this->data['mount'] - 1];
@@ -3809,7 +3675,8 @@ class Account extends Player {
 		if($this->data["status"] != 0)
 			exit();
 		
-		// Set player status to questing
+		// Keep the accepted gold quote even if a boost expires or gear changes in transit.
+		$this->data['quest_reward_silver'] = $this->tavernQuestSilver($quest);
 		$this->data['status'] = 2;
 		$this->data['status_extra'] = $quest;
 		$this->data['status_time'] = $GLOBALS["CURRTIME"] + ceil($this->data['quest_dur'.$quest] * $mountMultiplier);
@@ -3827,6 +3694,7 @@ class Account extends Player {
 			status_extra = ".$quest.", 
 			status_time = ".$this->data['status_time'].", 
 			quest_start = ".$this->data['quest_start'].", 
+			quest_reward_silver = ".$this->data['quest_reward_silver'].",
 			tavern_arch = ".$this->data['tavern_arch']." 
 			WHERE ID = ".$this->data['ID']);
 	}
@@ -3836,7 +3704,8 @@ class Account extends Player {
 		$this->data['status_extra'] = 0;
 		$this->data['status_time'] = 0;
 		$this->data['quest_start'] = 0; // Reset timer
-		$GLOBALS['db']->exec("UPDATE players SET status = 0, status_extra = 0, status_time = 0, quest_start = 0 WHERE ID = ".$this->data['ID']);
+		$this->data['quest_reward_silver'] = null;
+		$GLOBALS['db']->exec("UPDATE players SET status = 0, status_extra = 0, status_time = 0, quest_start = 0, quest_reward_silver = NULL WHERE ID = ".$this->data['ID']);
 	}
 	public function questFinish($win, $monsterID, $type){
 		$ret = [];
@@ -3850,6 +3719,9 @@ class Account extends Player {
 		$isSpecialItemReward = false;
 		//picked quest
 		$pickedQuest = $this->data['status_extra'];
+		if ($win) $questReward = $this->getTavernQuestReward((int)$pickedQuest);
+		$this->data['quest_reward_silver'] = null;
+		$qryArgs[] = "quest_reward_silver = NULL";
 		//thirst
 		$mountMultiplier = $this->data['mount_time'] > $GLOBALS["CURRTIME"] ? [0.9, 0.8, 0.7, 0.5][$this->data['mount'] - 1] : 1;
 		$this->data['thirst'] -= ceil($this->data['quest_dur'.$pickedQuest] * $mountMultiplier);
@@ -3885,17 +3757,12 @@ class Account extends Player {
 			$hasQuestRewardItem = !empty($this->questItems[$pickedQuest - 1]);
 			$ret[0] = 1;
 			//silver
-			// ★ God Mayhem: tavern_gold / tavern_exp / tavern_honor / tavern_gold_cap
-			//   Çarpanlar mevcut bonusların (tower, guild skill, album) ÜZERİNE binerler.
-			$questReward = $this->getTavernQuestReward((int)$pickedQuest);
 			$ret[2] = $questReward['silver'];
-			/* ★ 2026-12: the client can only SHOW about 20M gold per quest. Gold above
-			   that (Mystic gold-limit upgrades, Secret Vault) is still PAID here, so the
-			   player receives more than the quest window shows. */
-			$__paidSilver = (int) ($questReward['silver_paid'] ?? $ret[2]);
-			$this->data['silver'] += $__paidSilver;
-			if ($__paidSilver > (int) $ret[2] && function_exists('sf_ac_allow_positive_delta')) {
-				sf_ac_allow_positive_delta('silver', $__paidSilver, 'tavern_quest_gold_above_display');
+			$this->data['silver'] += $questReward['silver'];
+			// Keep the existing allowance for server-calculated rewards above the normal gain cap.
+			if ($questReward['silver'] > ($GLOBALS['anticheatGameplaySilverGainHardCap'] ?? 2000000000)
+				&& function_exists('sf_ac_allow_positive_delta')) {
+				sf_ac_allow_positive_delta('silver', $questReward['silver'], 'tavern_quest_gold');
 			}
 			//exp
 			//$ret[3] = $this->data['quest_exp'.$pickedQuest];
@@ -4262,7 +4129,9 @@ class Account extends Player {
 		} catch (Exception $e) {
 			// Log error but ensure player status is reset so they aren't stuck questing
 			error_log("DATABASE ERROR in questFinish: " . $e->getMessage());
-			$GLOBALS['db']->exec("UPDATE players SET status = 0, status_extra = 0, status_time = 0 WHERE ID = ".$this->data['ID']);
+			$GLOBALS['db']->exec("UPDATE players SET status = 0, status_extra = 0, status_time = 0, quest_reward_silver = NULL WHERE ID = ".$this->data['ID']);
+			// Never report a victory payout that the database did not save.
+			exit('&Error:could not save quest result');
 		}
 		
 		return join("/", $ret)."/";
@@ -4841,40 +4710,53 @@ class Account extends Player {
 			return 1 + round($this->data['album'] / 2022, 2);
 		return 1;
 	}
+	private function tavernQuestSilver(int $slot): int {
+		// PDO can return SQL NULL as an empty string for quests started before migration.
+		$accepted = $this->data['quest_reward_silver'] ?? '';
+		if ((int)($this->data['status'] ?? 0) === 2
+			&& (int)$this->data['status_extra'] === $slot && $accepted !== '') {
+			return (int)$accepted;
+		}
+
+		$runePercent = 0;
+		$enchantedRing = false;
+		foreach ($this->equip as $item) {
+			if ((int)($item->raw['a3'] ?? 0) === 31) {
+				$runePercent += max(0, (int)($item->raw['a6'] ?? 0));
+			}
+			if ((int)($item->type ?? 0) === 9 && !empty($item->enchanted)) $enchantedRing = true;
+		}
+		if ($runePercent > 0) $runePercent = min($runePercent, Item::getRuneValueCap(31));
+		$multiplier = max(1.0, gm_mult($this->data, 'tavern_gold'))
+			* (1 + max(0, (int)$this->data['tower']) / 100)
+			* (1 + self::getGuildBonusNew((int)$this->data['guild'], 'guild_skill_treasure') / 100)
+			* (1 + $runePercent / 100)
+			* ($enchantedRing ? 1.10 : 1.0);
+		$rawSilver = max(0, (int)($this->data['quest_silver'.$slot] ?? 0)) * $multiplier;
+		$baseGoldCap = max(1, (int)($GLOBALS['tavernQuestBaseGoldCap'] ?? 20000000));
+		$hardGoldCap = max($baseGoldCap, (int)($GLOBALS['tavernQuestHardGoldCap'] ?? 40000000));
+		$percentCap = min($hardGoldCap, round($baseGoldCap * $multiplier));
+		// Flat Mystic upgrades and the Secret Vault raise the limit after percentage bonuses.
+		$flatCapGold = max(0, (int)gm_bonus($this->data, 'tavern_gold_cap'));
+		if (!function_exists('sf_camp_bonus')) require_once __DIR__ . '/guild_camp.php';
+		$vaultPct = sf_camp_bonus($this->data, 'tavern_gold_limit');
+		$effectiveGoldCap = round(($percentCap + $flatCapGold) * (1 + $vaultPct / 100));
+		return (int)min($effectiveGoldCap * 100, round($rawSilver), 9.0e15);
+	}
+
 	/**
 	 * Exact final Tavern reward for one offer.
 	 *
 	 * Silver is stored in DB/client silver units (100 silver = 1 displayed gold).
-	 * Both fields are capped below signed-int overflow. The base gold ceiling is
-	 * reachable without perks; Premium/Boost/God Mayhem raise the effective
-	 * ceiling up to the hard ceiling. `tavern_gold_cap` is a flat GOLD bonus.
+	 * The offer, victory popup and balance use the same silver amount.
+	 * Only XP uses the legacy client value cap.
 	 *
 	 * @return array{exp:int,silver:int}
 	 */
 	public function getTavernQuestReward($slot){
 		$slot = max(1, min(3, (int)$slot));
-		$clientMax = max(1, min(2147483000, (int)($GLOBALS['tavernQuestClientValueMax'] ?? 2000000000)));
 
-		$goldMult = max(1.0, (float)gm_mult($this->data, 'tavern_gold'));
-		$rawSilver = max(0.0, (float)($this->data['quest_silver'.$slot] ?? 0))
-			* (1 + max(0, (int)$this->data['tower']) / 100)
-			* (1 + self::getGuildBonusNew((int)$this->data['guild'], 'guild_skill_treasure') / 100)
-			* $goldMult;
-		$baseGoldCap = max(1, (int)($GLOBALS['tavernQuestBaseGoldCap'] ?? 10000000));
-		$hardGoldCap = max($baseGoldCap, (int)($GLOBALS['tavernQuestHardGoldCap'] ?? 20000000));
-		$perkCapGold = (int)round($baseGoldCap * min(2.0, $goldMult));
-		$flatCapGold = max(0, (int)gm_bonus($this->data, 'tavern_gold_cap'));
-		/* ★ 2026-12: the Mystic "gold limit" upgrades (flat) and the Guild Camp
-		   Secret Vault (%) are added ON TOP of the hard limit, so each upgrade
-		   really adds gold. Before, the flat bonus sat inside the 20M hard limit
-		   and did nothing for players who already reached it.
-		   `silver` = what the client can show (≤ ~20M gold);
-		   `silver_paid` = what the player receives (questFinish pays this). */
-		if (!function_exists('sf_camp_bonus')) require_once __DIR__ . '/guild_camp.php';
-		$vaultPct = sf_camp_bonus($this->data, 'tavern_gold_limit');
-		$effectiveGoldCap = (int) round((min($hardGoldCap, $perkCapGold) + $flatCapGold) * (1 + $vaultPct / 100));
-		$paidSilver = (int)min((float)$effectiveGoldCap * 100.0, round($rawSilver), 9.0e15);
-		$silver = (int)min((float)$clientMax, (float)$paidSilver);
+		$silver = $this->tavernQuestSilver($slot);
 
 		if((int)$this->data['lvl'] >= (int)($GLOBALS['levelLimit'] ?? PHP_INT_MAX)){
 			$exp = 0;
@@ -4890,10 +4772,11 @@ class Account extends Player {
 			/* ★ Mystic/premium `tavern_exp` also raises the 20%-of-level ceiling (max x2),
 			   same as gold. Without this a high-level quest already sits on the
 			   ceiling and the XP bonus never shows. */
-			$exp = (int)min((float)$clientMax, floor($levelNeed * $levelFraction * min(2.0, $xpMult)), round($rawExp));
+			$xpMax = max(1, min(2147483000, (int)($GLOBALS['tavernQuestClientValueMax'] ?? 2000000000)));
+			$exp = (int)min((float)$xpMax, floor($levelNeed * $levelFraction * min(2.0, $xpMult)), round($rawExp));
 		}
 
-		return ['exp'=>max(0,$exp), 'silver'=>max(0,$silver), 'silver_paid'=>max(0,$paidSilver)];
+		return ['exp'=>max(0,$exp), 'silver'=>max(0,$silver)];
 	}
 	public static function getGuildBonusNew($guildID, $skill) {
 		global $db;
@@ -4928,10 +4811,12 @@ class Account extends Player {
 		$c = (int)($lvl + 3);
 		$d = (int)($lvl + 2);
 		$e = ((rand(min($a,$b), max($a,$b)) / 9) + rand(min($c,$d), max($c,$d))) * $goldBonus;
-		/* One duration unit contributes at most one quarter of the normal four-unit
-		   Tavern ceiling. Wheel/item formulas sharing this base remain bounded too. */
-		$unitCap = max(1, (int)floor(((int)($GLOBALS['tavernQuestBaseGoldCap'] ?? 10000000) * 100) / 4));
-		return min(max(0, (int)round($e)), $unitCap);
+		return max(0, (int)round($e));
+	}
+
+	// Non-Tavern systems use the old bounded price unit, in silver.
+	public static function getEconomyGoldUnit($lvl, $goldBonus): int {
+		return min(self::getQuestGold($lvl, $goldBonus), (int)($GLOBALS['economyGoldUnitCap'] ?? 2500000) * 100);
 	}
 	/**
 	 * ARENA (PvP) dövüş ödülü — [exp, gold].  (Faz 10 · N4a devamı, D-81)
@@ -4969,7 +4854,7 @@ class Account extends Player {
 		$goldFactor = max(0.0, (float) ($GLOBALS['arenaGoldFightRewardFactor'] ?? 0.10));
 
 		$exp = (int) max(0, round(self::getQuestExp($lvl, $xpbonus, $xpGenVersion, 1) * $expFactor));
-		$gold = (int) max(0, round(self::getQuestGold($lvl, $goldbonus) * $goldFactor));
+		$gold = (int) max(0, round(self::getEconomyGoldUnit($lvl, $goldbonus) * $goldFactor));
 
 		return [$exp, $gold];
 	}
