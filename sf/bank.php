@@ -148,7 +148,7 @@ function sf_bank_appraise(array $row, int $lvl): int
        random range, capped like the quest), so the price is stable. */
     $lv = max(1, $lvl);
     $mid = (int) floor((($lv * $lv * ($lv * 3 + 7) + $lv * $lv * ($lv * 2 + 7)) / 2 / 9) / 100);
-    $cap = (int) floor(max(1, (int) ($GLOBALS['tavernQuestBaseGoldCap'] ?? 10000000)) / 4);
+    $cap = (int)($GLOBALS['economyGoldUnitCap'] ?? 2500000);
     $unit = max(1, min($mid, $cap));
     return (int) floor($unit * $f);
 }

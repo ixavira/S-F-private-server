@@ -50,6 +50,10 @@ private static function isRuneAttr($attr){
  */
 public static function getRuneValueCap($runeId){
 	switch((int)$runeId){
+		case 31:
+		case 32: return 50; // Gold and epic chance
+		case 33: return 5;  // Item quality
+		case 34: return 10; // Experience
 		case 35: return 15; // Hit points
 		case 36:            // Fire resistance
 		case 37:            // Cold resistance
@@ -58,9 +62,60 @@ public static function getRuneValueCap($runeId){
 		case 40:            // Fire damage
 		case 41:            // Cold damage
 		case 42: return 60; // Lightning damage
-		default: return 60; // gold/epic/quality/xp rünleri: eski davranış korunur
+		default: return 60; // Legacy items
 	}
 }
+/**
+ * Rune Bonuses, sheet 2073837797. Keys are powers of ten in the rune wallet.
+ * Keep the last confirmed bonus for unknown cells. Only affects new rolls.
+ */
+public static function shopRuneValue(int $runeId, string $runes): int {
+	$power = strlen(ltrim($runes, '0')) - 1;
+	if ($power < 3) return 0;
+	if ($runeId === 31 || $runeId === 32) return min(50, intdiv($power + 1, 2));
+	$tiers = match ($runeId) {
+		40, 41, 42 => [
+			3=>2, 4=>3, 6=>4, 8=>5, 9=>6, 11=>7, 12=>8, 14=>9, 16=>10, 17=>11,
+			19=>12, 21=>13, 22=>14, 24=>15, 25=>16, 27=>17, 29=>18, 31=>19, 32=>20, 34=>21,
+			35=>22, 37=>23, 39=>24, 40=>25, 42=>26, 44=>27, 45=>28, 47=>29, 49=>30, 51=>31,
+			53=>32, 54=>33, 56=>34, 57=>35, 59=>36, 61=>37, 63=>38, 65=>39, 66=>40, 69=>41,
+			70=>42, 71=>43, 73=>44, 74=>45, 76=>46, 77=>47, 78=>48, 79=>49, 80=>50, 82=>51,
+			84=>52, 87=>53, 95=>56, 100=>60,
+		],
+		36, 37, 38 => [
+			3=>3, 4=>4, 6=>5, 8=>6, 9=>7, 10=>8, 12=>9, 13=>10, 14=>11, 15=>12,
+			17=>13, 18=>14, 20=>15, 21=>16, 22=>17, 23=>18, 25=>19, 26=>20, 27=>21, 28=>22,
+			30=>23, 31=>24, 32=>25, 33=>26, 35=>27, 36=>28, 38=>29, 40=>30, 41=>31, 42=>32,
+			43=>33, 44=>34, 46=>35, 47=>36, 49=>37, 50=>38, 51=>39, 53=>40, 54=>41, 56=>42,
+			57=>43, 58=>44, 59=>45, 61=>46, 62=>47, 64=>48, 65=>49, 67=>50, 68=>51, 69=>52,
+			70=>53, 71=>54, 75=>56, 79=>59, 80=>60, 81=>61, 82=>62, 84=>63, 85=>64, 87=>65,
+			91=>68, 98=>74, 100=>75,
+		],
+		39 => [
+			3=>2, 8=>3, 13=>4, 18=>5, 23=>6, 27=>7, 31=>8, 34=>9, 38=>10, 42=>11,
+			46=>12, 50=>13, 54=>14, 58=>15, 62=>16, 66=>17, 70=>18, 74=>19, 78=>20, 82=>21,
+			86=>22, 90=>23, 94=>24, 99=>25,
+		],
+		35 => [
+			3=>1, 6=>2, 17=>3, 23=>4, 30=>5, 36=>6, 43=>7, 50=>8, 56=>9, 63=>10,
+			70=>11, 77=>12, 84=>13, 91=>14, 98=>15,
+		],
+		34 => [
+			3=>1, 10=>2, 25=>3, 33=>4, 45=>5, 55=>6, 65=>7, 75=>8, 85=>9, 95=>10,
+		],
+		33 => [
+			3=>1, 19=>2, 50=>3, 70=>4, 92=>5,
+		],
+		default => [],
+	};
+	$value = 0;
+	foreach ($tiers as $threshold => $bonus) {
+		if ($power < $threshold) break;
+		$value = $bonus;
+	}
+	return $value;
+}
+
 /** Element hasarı rünleri (40..42) YALNIZ silaha (tür 1) takılabilir. */
 public static function runeAllowedOnItemType($runeId, $itemType){
 	$runeId = (int)$runeId;
@@ -714,7 +769,7 @@ private static function setRuneA3A6(&$item, $runeId, $percent){
 			}
 		}
 		elseif($allowLegendary && $place == 'shop' && $type <= 10){
-			$arenaRunes = isset($GLOBALS['rune_shop_arena_runes']) ? (int)$GLOBALS['rune_shop_arena_runes'] : 0;
+			$arenaRunes = (string)($GLOBALS['rune_shop_arena_runes'] ?? '0');
 			$unlockAt = isset($GLOBALS['legendary_shop_unlock_at']) ? (int)$GLOBALS['legendary_shop_unlock_at'] : 1000;
 			
 			if($arenaRunes >= $unlockAt){
@@ -789,7 +844,7 @@ private static function setRuneA3A6(&$item, $runeId, $percent){
 		}	
 		// Money gen v3 by Greg
 		$silv = &$item["value_silver"];
-		$silvgen = Account::getQuestGold($lvl, $GLOBALS["goldbonus"]) * 5;
+		$silvgen = Account::getEconomyGoldUnit($lvl, $GLOBALS["goldbonus"]) * 5;
 		$randmulti = rand(10000, 11000) / 10000;
 		$silv = intval(explode(".", $silvgen * $randmulti)[0]);
  		if($silv < 0)
@@ -1228,7 +1283,7 @@ private static function setRuneA3A6(&$item, $runeId, $percent){
 // NOTE: many clients only draw the rune icon overlay if a3/a6 are used.
 $runesEnabled = isset($GLOBALS['runes_enabled']) ? (bool)$GLOBALS['runes_enabled'] : true;
 if($runesEnabled && $place === 'shop' && $type <= 10){
-	$arenaRunes = isset($GLOBALS['rune_shop_arena_runes']) ? (int)$GLOBALS['rune_shop_arena_runes'] : 0;
+	$arenaRunes = (string)($GLOBALS['rune_shop_arena_runes'] ?? '0');
 	$unlockAt = isset($GLOBALS['rune_shop_unlock_at']) ? (int)$GLOBALS['rune_shop_unlock_at'] : 1000;
 	if($unlockAt < 0) $unlockAt = 0;
 
@@ -1275,54 +1330,14 @@ if($runesEnabled && $place === 'shop' && $type <= 10){
 
 			if($chance > 0 && mt_rand(1,100) <= $chance){
 				// ----- Value scaling -----
-				$startMin = isset($GLOBALS['rune_shop_value_start_min']) ? (int)$GLOBALS['rune_shop_value_start_min'] : 1;
-				$startMax = isset($GLOBALS['rune_shop_value_start_max']) ? (int)$GLOBALS['rune_shop_value_start_max'] : max(1, $startMin);
-				if($startMin < 1) $startMin = 1;
-				if($startMax < $startMin) $startMax = $startMin;
-
-				$valMaxCap = isset($GLOBALS['rune_shop_value_max']) ? (int)$GLOBALS['rune_shop_value_max'] : 60;
-				if($valMaxCap < 1) $valMaxCap = 1;
-				if($valMaxCap > 60) $valMaxCap = 60;
-
-				$valMaxAt = isset($GLOBALS['rune_shop_value_max_at']) ? (int)$GLOBALS['rune_shop_value_max_at'] : $unlockAt;
-				$valCurve = (float)($GLOBALS['rune_shop_value_curve'] ?? 1.0);
-				if($valCurve <= 0) $valCurve = 1.0;
-
-				$width = $startMax - $startMin;
-				$endMin = max(1, $valMaxCap - $width);
-
-				$pv = 1.0;
-				if($valMaxAt > $unlockAt){
-					$pv = ($arenaRunes - $unlockAt) / ($valMaxAt - $unlockAt);
-					if($pv < 0) $pv = 0;
-					if($pv > 1) $pv = 1;
-					$pv = pow($pv, $valCurve);
-				}
-
-				$valMin = (int)round($startMin + (($endMin - $startMin) * $pv));
-				if($valMin < 1) $valMin = 1;
-				if($valMin > $valMaxCap) $valMin = $valMaxCap;
-				$valMax = (int)min($valMaxCap, $valMin + $width);
-				if($valMax < $valMin) $valMax = $valMin;
-
-				$val = ($valMax > $valMin) ? mt_rand($valMin, $valMax) : $valMin;
-
-				/* Rün kimliği: 30..42 arasından, AMA bu eşya türüne takılabilenlerden.
-				   Düz `mt_rand(30, 42)` iken ateş/buz/şimşek hasarı rünü zırha,
-				   kemere, yüzüğe de düşüyordu; istemci bunları TOPLADIĞI için
-				   oyuncuda +%1.326 fire damage görülmüştü.
-				   (Bir ara geri alınmıştı — bkz. setRuneA3A6'daki not; suçsuz çıktı.) */
 				$__itemType = (int)($item['type'] ?? 0);
 				$__runePool = [];
-				for($__r = 30; $__r <= 42; $__r++){
+				for($__r = 31; $__r <= 42; $__r++){
 					if(self::runeAllowedOnItemType($__r, $__itemType)) $__runePool[] = $__r;
 				}
-				$runeId = $__runePool ? $__runePool[array_rand($__runePool)] : 30;
-				/* Değer, seçilen rünün kendi tavanına da kırpılır (HP %15, genel direnç %25 …). */
-				$val = min($val, self::getRuneValueCap($runeId));
-
-				// Only set if we can safely place it into a3/a6 (may relocate existing a3 attribute if possible)
-				if(self::setRuneA3A6($item, $runeId, $val)){
+				$runeId = $__runePool[array_rand($__runePool)];
+				$val = self::shopRuneValue($runeId, $arenaRunes);
+				if($val > 0 && self::setRuneA3A6($item, $runeId, $val)){
 					$GLOBALS['rune_shop_current_count'] = $currentCount + 1;
 				}
 			}

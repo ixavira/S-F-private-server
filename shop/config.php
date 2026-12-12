@@ -193,30 +193,14 @@ return [
         'price_mush' => 15,
     ],
 
-    /* Arena rün paketleri (ROADMAP F-8).
-       `players.arena_rune` VARCHAR'da BÜYÜK SAYI olarak tutulur; toplama
-       `sf_add_big_int_strings()` ile yapılır (req.php:12261 takvim ödülüyle aynı yol).
-       ⚠️ Normal tamsayı toplaması KULLANILMAZ — taşma/hassasiyet kaybı olur.
-
-       ★★ TAVAN (kullanıcı bildirdi 2026-07-21): rünün İŞE YARAR üst sınırı
-       `settings.php` → `$arena_rune_math_cap` (varsayılan 1000). Bu sınırın ÜSTÜ
-       ne ekranda görünür ne de üretim bonusuna girer (`Misc::getArenaRuneForMath`).
-       Önceden 2000'lik paket satılıyordu → oyuncu KULLANAMAYACAĞI rüne mantar
-       ödüyordu. Artık:
-         · paketlerin hiçbiri tavanı aşmıyor
-         · satın alma sunucu tarafında tavanı AŞAMIYOR
-         · kalan boşluğa sığmayan paketler gösterilmiyor, "tam doldur" seçeneği çıkıyor
-       Tavan settings.php'den okunuyor → tavan değişince paketler kendiliğinden uyum sağlar. */
+    // Rune packs add to the full decimal balance.
     'rune' => [
         'packs' => [
             1 => ['amount' => 100,  'price' => 40],   // 0.40 mantar/rün
             2 => ['amount' => 250,  'price' => 90],   // 0.36
             3 => ['amount' => 500,  'price' => 170],  // 0.34
-            4 => ['amount' => 1000, 'price' => 320],  // 0.32 — en iyi oran, yalnız sıfırdan alınabilir
+            4 => ['amount' => 1000, 'price' => 320],  // 0.32
         ],
-        // "Tam doldur": kalan boşluk kadar rün, en küçük paketin birim fiyatından.
-        // Toplu paketler böylece daha avantajlı kalır; bu seçenek kolaylık içindir.
-        'fill_price_per_rune' => 0.40,
     ],
 
     /* İsim değiştirme jetonu (ROADMAP F-6).

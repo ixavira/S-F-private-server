@@ -247,7 +247,7 @@ function sf_chest_apply(PDO $db, array $player, string $key, array $row): array
     if (isset($res[$kind])) {
         $roll = random_int((int) $row['min'], (int) $row['max']);
         if ($kind === 'gold') {
-            $unit = (int) floor(Account::getQuestGold($lvl, (float) ($GLOBALS['goldbonus'] ?? 1)) / 100);
+            $unit = (int) floor(Account::getEconomyGoldUnit($lvl, (float) ($GLOBALS['goldbonus'] ?? 1)) / 100);
             $amount = max(1, $unit * $roll);
         } elseif (in_array($kind, ['metal', 'arcane', 'wood', 'stone', 'soul'], true)) {
             $amount = $lvl * $roll;
@@ -256,7 +256,7 @@ function sf_chest_apply(PDO $db, array $player, string $key, array $row): array
         }
         if (!sf_ew_change($db, $pid, $kind, $amount)) {
             /* No fortress / underworld yet: pay the same value in gold instead. */
-            $unit = (int) floor(Account::getQuestGold($lvl, (float) ($GLOBALS['goldbonus'] ?? 1)) / 100);
+            $unit = (int) floor(Account::getEconomyGoldUnit($lvl, (float) ($GLOBALS['goldbonus'] ?? 1)) / 100);
             $kind = 'gold'; $amount = max(1, $unit * 3);
             sf_ew_change($db, $pid, 'gold', $amount);
         }

@@ -60,7 +60,7 @@ sf_ei_register_web_bootstrap($db);
 include 'sf/pets.php';
 include 'sf/blacksmith.php';
 include 'sf/underworld.php';
-include 'sf/ArenaHelper.php';
+require_once __DIR__ . '/sf/ArenaHelper.php';
 // Olay zamanlama çekirdeği: parseHellevatorTimestamp, sfSettingGet/Set, Hellevator döngüsü.
 // ⚠️ require_once ŞART: sf/dot.php ve menu/ de bu dosyaya bağımlı. Düz include ile
 // çift yükleme "Cannot redeclare" fatal'i verir. _once ile include SIRASI önemsizleşir.
@@ -119,7 +119,7 @@ function sf_add_big_int_strings($left, $right): string
 	return Misc::addBigIntStrings($left, $right);
 }
 
-function sf_get_arena_rune_for_math($value): int
+function sf_get_arena_rune_for_math($value): string
 {
 	return Misc::getArenaRuneForMath($value);
 }
@@ -217,7 +217,9 @@ function ensureSystemSchema(PDO $db): void
 	        olusmustu. Sinir artik zorlaniyor; ASMIS olanlari bu marker bir kez
 	        toplu olarak tavana cekiyor. Aktif oyuncular zaten girise girer girmez
 	        `sf_enforce_level_cap()` ile duzeliyor — bu tarama HIC girmeyenler icin. */
-	$cacheFile = 'tmp/schema_check_v5.txt';
+	// v6: Arena Manager balances may exceed signed BIGINT.
+	// v7: uncapped Tavern rolls and the accepted quest's final silver reward.
+	$cacheFile = 'tmp/schema_check_v7.txt';
 	$now = time();
 	if (file_exists($cacheFile)) {
 		$lastCheck = (int) file_get_contents($cacheFile);
@@ -279,8 +281,31 @@ function ensureSystemSchema(PDO $db): void
 			$db->exec("ALTER TABLE players ADD INDEX idx_reg_ip (reg_ip)");
 		}
 
-		if (isset($cols['arena_rune']) && strpos(strtolower((string) $cols['arena_rune']['Type']), 'varchar') === false) {
-			$db->exec("ALTER TABLE players MODIFY COLUMN arena_rune VARCHAR(255) NULL DEFAULT '0'");
+		$tavernChanges = [];
+		foreach ([1 => 200, 2 => 100, 3 => 160] as $slot => $default) {
+			$field = 'quest_silver'.$slot;
+			if (isset($cols[$field]) && preg_match('/^(tinyint|smallint|mediumint|int)\b/i', $cols[$field]['Type'])) {
+				$tavernChanges[] = "MODIFY COLUMN $field BIGINT DEFAULT $default";
+			}
+		}
+		if (!isset($cols['quest_reward_silver'])) {
+			$tavernChanges[] = 'ADD COLUMN quest_reward_silver BIGINT NULL DEFAULT NULL';
+		}
+		if ($tavernChanges) {
+			$db->exec('ALTER TABLE players '.implode(', ', $tavernChanges));
+		}
+
+		// Decimal strings avoid both BIGINT overflow and double rounding when spending notes.
+		$arenaChanges = [];
+		foreach (['arena_dollar' => 5, 'arena_rune_temp' => 0, 'arena_rune' => 0] as $field => $default) {
+			if (!isset($cols[$field])) continue;
+			$type = strtolower($cols[$field]['Type']);
+			if (preg_match('/^varchar\((\d+)\)/', $type, $match) && (int)$match[1] >= 320) continue;
+			if (str_contains($type, 'text')) continue;
+			$arenaChanges[] = "MODIFY COLUMN $field VARCHAR(320) CHARACTER SET ascii DEFAULT '$default'";
+		}
+		if ($arenaChanges) {
+			$db->exec('ALTER TABLE players '.implode(', ', $arenaChanges));
 		}
 
 		/* ★ MANTAR TAVANI (2026-08-09) — `players.mush` INT idi.
@@ -7081,11 +7106,11 @@ switch (strtolower($act)) {
 		$pid = $qry->fetch(PDO::FETCH_ASSOC)['ID'];
 
 		//insert a nice welcoming message :P
-		if ($wmail_enable) {
+		if (!empty($wmail_enable)) {
 			$stmt = $db->prepare("INSERT INTO messages(sender, reciver, time, topic, message) VALUES(0, :pid, :time, :topic, :body)");
 			$stmt->execute([':pid' => $pid, ':time' => $GLOBALS["CURRTIME"], ':topic' => $wmail_subject, ':body' => $wmail_body]);
 		}
-		if ($wmail_enable2) {
+		if (!empty($wmail_enable2)) {
 			$stmt = $db->prepare("INSERT INTO messages(sender, reciver, time, topic, message) VALUES(0, :pid, :time, :topic, :body)");
 			$stmt->execute([':pid' => $pid, ':time' => $GLOBALS["CURRTIME"], ':topic' => $wmail_subject2, ':body' => $wmail_body2]);
 		}
@@ -7186,12 +7211,6 @@ switch (strtolower($act)) {
 			// Even if unlocked, good to be explicit here if we want to force something
 			// but for now we follow settings.
 		}
-
-		// FORCE WC LOCK FOR LEVEL 1 REGARDLESS
-		if ($lvl == 1 && !$defToiletUnlocked) {
-			$updateArgs[] = "wcaura = 0";
-		}
-
 
 		if ($defUwUnlocked) {
 			// UNDERWORLD
@@ -8572,120 +8591,46 @@ switch (strtolower($act)) {
 		$ret[] = 'ownplayersave.playerSave:' . $acc->getPlayerSave();
 		break;
 	case 'idleprestige':
-		// Arena Manager: Reset buildings and Award Runes
 		$acc = new Account(null, null, false, false);
-
-
-		// SELF-HEALING: Sync temp with dollar if needed before prestige
-		$current_dollar = (float) $acc->data['arena_dollar'];
-		$current_temp = (float) $acc->data['arena_rune_temp'];
-		if ($current_temp < $current_dollar) {
-			$current_temp = $current_dollar;
+		$gain = ArenaHelper::sacrifice($acc->data);
+		$newRunes = Misc::addBigIntStrings($acc->data['arena_rune'] ?? '0', $gain);
+		// Award and reset together, preserving the permanent merchant boosts.
+		$reset = ["arena_rune = ?", "arena_dollar = '0'", "arena_rune_temp = '0'"];
+		for ($i = 1; $i <= 10; ++$i) {
+			$reset[] = "arena_manager_$i = ".($i === 1 ? 1 : 0);
+			$reset[] = "arena_manager_{$i}_start = 0";
+			$reset[] = "arena_manager_{$i}_end = 0";
 		}
-
-		// Award temporary runes to main wallet (based on accumulated money) and reset temp
-		$runes_to_give = floor($current_temp / 10000);
-		$currentRuneRaw = sf_normalize_unsigned_int_string($acc->data['arena_rune'] ?? 0);
-		$addRuneRaw = sf_normalize_unsigned_int_string($runes_to_give);
-		$newRuneRaw = sf_add_big_int_strings($currentRuneRaw, $addRuneRaw);
-		$stmt = $db->prepare("UPDATE players SET arena_rune = ?, arena_rune_temp = 0 WHERE ID = ?");
-		$stmt->execute([$newRuneRaw, (int) $acc->data["ID"]]);
-		$acc->data['arena_rune'] = $newRuneRaw;
-
-		// Reset buildings: only building 1 remains at level 1, rest locked (0)
-		for ($i = 1; $i < 11; $i++) {
-			$new_lv = ($i == 1) ? 1 : 0;
-			$stmt = $db->prepare("UPDATE players SET arena_manager_" . $i . " = :lv WHERE ID = :id");
-			$stmt->execute([':lv' => $new_lv, ':id' => (int) $acc->data["ID"]]);
-			// Also reset timers
-			$stmt = $db->prepare("UPDATE players SET arena_manager_" . $i . "_start = 0, arena_manager_" . $i . "_end = 0 WHERE ID = :id");
-			$stmt->execute([':id' => (int) $acc->data["ID"]]);
-		}
-
-		// Reset Arena Dollars to 0
-		$stmt = $db->prepare("UPDATE players SET arena_dollar = 0 WHERE ID = :id");
-		$stmt->execute([':id' => (int) $acc->data["ID"]]);
-
-		// Refresh account data and generate full idlesave string (synchronize with account.php logic)
+		$stmt = $db->prepare('UPDATE players SET '.implode(', ', $reset).
+			' WHERE ID = ? AND arena_rune <=> ? AND arena_dollar = ? AND arena_rune_temp = ?');
+		$stmt->execute([$newRunes, $acc->data['ID'], $acc->data['arena_rune'],
+			$acc->data['arena_dollar'], $acc->data['arena_rune_temp']]);
 		$acc = new Account(null, null, false, false);
 		$ret[] = "&idle.idlesave:" . $acc->getIdleSave();
-		$ret[] = sf_resources_packet($acc);   // ust bardaki sayilar aninda guncellensin
+		$ret[] = sf_resources_packet($acc);
 		break;
+
 	case 'idleincrease':
 	case 'idlemax':
-		// Arena Manager: Unlock, upgrade or MAX-upgrade buildings
 		$acc = new Account(null, null, false, false);
+		$type = (int)($args[0] ?? 0);
+		if ($type < 1 || $type > 10) exit("&Error:Invalid building ID");
+		$quantity = strtolower($act) === 'idlemax' ? -1 : (int)($args[1] ?? 1);
+		$key = 'arena_manager_'.$type;
+		$level = (int)$acc->data[$key];
+		[$money, $earned] = ArenaHelper::balances($acc->data);
+		$purchase = ArenaHelper::purchase($GLOBALS['arena'][$type][0], $level, $quantity, $money);
+		if (!$purchase) exit("&Error:Not enough Arena Dollar");
 
-		$type = isset($args[0]) ? (int) $args[0] : 0; // Building ID (1-10)
-		$command = $_GET['q']; // 'idleincrease' or 'idlemax'
-
-
-		if ($type < 1 || $type > 10) {
-			exit("&Error:Invalid building ID");
-		}
-
-		// If explicit quantity is -1, treat as idlemax command
-		if (isset($args[1]) && (int) $args[1] == -1) {
-			$command = 'idlemax';
-		}
-
-		global $arena, $arena_multiply, $sacrifice_multiply;
-		$current_lv = (int) $acc->data['arena_manager_' . $type];
-		$current_dollar = (float) $acc->data['arena_dollar'];
-		$current_runes = sf_get_arena_rune_for_math($acc->data['arena_rune'] ?? 0);
-
-		$sacrifice_bonus = round(($current_runes / 100) * 5);
-		if ($sacrifice_bonus < 1)
-			$sacrifice_bonus = 1;
-
-		// SELF-HEALING: If accumulated money (temp) is less than current money, sync it up.
-		$current_temp_val = (float) $acc->data['arena_rune_temp'];
-		if ($current_temp_val < $current_dollar) {
-			$stmt = $db->prepare("UPDATE players SET arena_rune_temp = :temp WHERE ID = :id");
-			$stmt->execute([':temp' => $current_dollar, ':id' => (int) $acc->data["ID"]]);
-			$acc->data['arena_rune_temp'] = $current_dollar; // Update local data
-		}
-
-		// Determine quantity and cost using ArenaHelper
-		if ($command == 'idlemax') {
-			$quantity = ArenaHelper::getMaxBuy($arena[$type][0], $current_lv, $current_dollar);
-			if ($quantity < 1) {
-				// Try to calc cost for 1 level to give proper error if money is really low
-				$cost1 = ArenaHelper::getTotalCost($arena[$type][0], $current_lv, 1);
-				if ($current_dollar < $cost1) {
-					exit("&Error:Not enough Arena Dollar");
-				}
-				$quantity = 0; // Should be handled by cost check, but just in case
-			}
-			$total_cost = ArenaHelper::getTotalCost($arena[$type][0], $current_lv, $quantity);
-
-		} else {
-			$quantity_req = isset($args[1]) ? (int) $args[1] : 1;
-			if ($quantity_req <= 0)
-				$quantity = 1; // Fallback
-			else
-				$quantity = $quantity_req;
-
-			$total_cost = ArenaHelper::getTotalCost($arena[$type][0], $current_lv, $quantity);
-		}
-
-		if ($current_dollar < $total_cost) {
-			exit("&Error:Not enough Arena Dollar");
-		}
-
-		// Execute purchase
-		$new_lv = ($current_lv == 0) ? ($quantity) : ($current_lv + $quantity);
-		$new_dollar = $current_dollar - $total_cost;
-
-		$stmt = $db->prepare("UPDATE players SET arena_manager_" . $type . " = :lv, arena_dollar = :dollar WHERE ID = :id");
-		$stmt->execute([':lv' => $new_lv, ':dollar' => $new_dollar, ':id' => (int) $acc->data["ID"]]);
-
-		// Refresh state for return string
+		[$newLevel, $remaining] = $purchase;
+		$stmt = $db->prepare("UPDATE players SET $key = ?, arena_dollar = ?, arena_rune_temp = ?
+			WHERE ID = ? AND $key = ? AND arena_dollar = ? AND arena_rune_temp = ?");
+		$stmt->execute([$newLevel, $remaining, $earned, $acc->data['ID'], $level,
+			$acc->data['arena_dollar'], $acc->data['arena_rune_temp']]);
 		$acc = new Account(null, null, false, false);
 		$ret[] = "&idle.idlesave:" . $acc->getIdleSave();
-		$ret[] = sf_resources_packet($acc);   // ust bardaki sayilar aninda guncellensin
+		$ret[] = sf_resources_packet($acc);
 		break;
-
 
 	case 'idlemoneyboost':
 		$acc = new Account(null, null, false, false);
@@ -8771,69 +8716,14 @@ switch (strtolower($act)) {
 			exit("&Error:Need more mushrooms");
 
 		// Calculate total production per second
-		global $arena, $arena_multiply, $arena_calculator;
-		$runes = sf_get_arena_rune_for_math($acc->data['arena_rune'] ?? 0);
-		$sacrifice_bonus = round(($runes / 100) * 5);
-		if ($sacrifice_bonus < 1)
-			$sacrifice_bonus = 1;
+		[$money, $earned] = ArenaHelper::skip($acc->data, $durations[$type]);
+		if (bccomp($money, $acc->data['arena_dollar'], 0) <= 0) exit("&Error:No production yet");
 
-		$boost_money = isset($acc->data['arena_boost_money']) ? explode(',', $acc->data['arena_boost_money']) : array_fill(0, 10, 0);
-
-		$total_prod_sec = 0;
-		for ($b = 1; $b <= 10; $b++) {
-			$lv = (int) $acc->data['arena_manager_' . $b];
-			if ($lv == 0)
-				continue;
-
-			// BASE PRODUCTION (per cycle)
-			$bm = (isset($boost_money[$b - 1]) && $boost_money[$b - 1] > 0) ? pow(2, (int) $boost_money[$b - 1]) : 1;
-			$prod_cycle = ($lv * $arena[$b][1] * $arena_multiply) * $sacrifice_bonus * $bm;
-
-			// CYCLE TIME
-			$cycle_time = $arena[$b][2];
-			if ($lv > 25 && $lv < 50) {
-				$cycle_time = $arena_calculator[$b][1];
-			}
-			if ($lv > 50 && $lv < 100) {
-				$cycle_time = $arena_calculator[$b][2];
-			}
-			if ($lv > 100 && $lv < 250) {
-				$cycle_time = $arena_calculator[$b][3];
-			}
-			if ($lv > 250 && $lv < 500) {
-				$cycle_time = $arena_calculator[$b][4];
-			}
-			if ($lv > 500 && $lv < 1000) {
-				$cycle_time = $arena_calculator[$b][5];
-			}
-			if ($lv > 1000 && $lv < 2500) {
-				$cycle_time = $arena_calculator[$b][6];
-			}
-			if ($lv > 2500 && $lv < 5000) {
-				$cycle_time = $arena_calculator[$b][7];
-			}
-			if ($lv > 5000 && $lv < 10000) {
-				$cycle_time = $arena_calculator[$b][8];
-			}
-			if ($lv > 10000) {
-				$cycle_time = $arena_calculator[$b][9];
-			}
-
-			// Apply Speed Boost to cycle time
-			$boost_speed = isset($acc->data['arena_boost_speed']) ? explode(',', $acc->data['arena_boost_speed']) : array_fill(0, 10, 0);
-			if (isset($boost_speed[$b - 1]) && $boost_speed[$b - 1] > 0) {
-				$cycle_time = max(1, floor($cycle_time / 2));
-			}
-
-			$total_prod_sec += ($prod_cycle / max(1, $cycle_time));
-		}
-
-		$reward = floor($total_prod_sec * $durations[$type]);
-		if ($reward <= 0)
-			exit("&Error:No production yet");
-
-		$stmt = $db->prepare("UPDATE players SET mush = CAST(mush AS SIGNED) - :cost, arena_dollar = arena_dollar + :reward, arena_rune_temp = arena_rune_temp + :reward2, arena_merchant_items = '0:0,0:0,0:0', arena_merchant_last_purchase = :today WHERE ID = :id");
-		$stmt->execute([':cost' => $cost, ':reward' => $reward, ':reward2' => $reward, ':today' => $today, ':id' => $acc->data['ID']]);
+		$stmt = $db->prepare("UPDATE players SET mush = mush - ?, arena_dollar = ?, arena_rune_temp = ?,
+			arena_merchant_items = '0:0,0:0,0:0', arena_merchant_last_purchase = ?
+			WHERE ID = ? AND mush >= ? AND arena_dollar = ? AND arena_rune_temp = ? AND COALESCE(arena_merchant_last_purchase, 0) <> ?");
+		$stmt->execute([$cost, $money, $earned, $today, $acc->data['ID'], $cost,
+			$acc->data['arena_dollar'], $acc->data['arena_rune_temp'], $today]);
 		$acc = new Account(null, null, false, false);
 		$ret[] = "&idle.idlesave:" . $acc->getIdleSave();
 		$ret[] = sf_resources_packet($acc);   // ust bardaki sayilar aninda guncellensin
@@ -8905,23 +8795,10 @@ switch (strtolower($act)) {
 			$update_fields[] = "arena_boost_money = '" . implode(',', $boost_money) . "'";
 		} elseif ($type == 3) { // Time Skip
 			// Val is 0, 1, 2 (1h, 24h, 7d)
-			global $arena, $arena_multiply, $arena_calculator;
-			$runes = sf_get_arena_rune_for_math($acc->data['arena_rune'] ?? 0);
-			$sacrifice_bonus = round(($runes / 100) * 5) ?: 1;
-			$boost_money = isset($acc->data['arena_boost_money']) ? explode(',', $acc->data['arena_boost_money']) : array_fill(0, 10, 0);
-			$total_prod_sec = 0;
-			for ($b = 1; $b <= 10; $b++) {
-				$lv = (int) $acc->data['arena_manager_' . $b];
-				if ($lv == 0)
-					continue;
-				$bm = (isset($boost_money[$b - 1]) && $boost_money[$b - 1] > 0) ? pow(2, (int) $boost_money[$b - 1]) : 1;
-				$prod_cycle = ($lv * $arena[$b][1] * $arena_multiply) * $sacrifice_bonus * $bm;
-				$cycle_time = $arena[$b][2];
-				$total_prod_sec += ($prod_cycle / max(1, $cycle_time));
-			}
-			$durations = [0 => 3600, 1 => 86400, 2 => 604800];
-			$reward = floor($total_prod_sec * $durations[$val]);
-			$update_fields[] = "arena_dollar = arena_dollar + $reward, arena_rune_temp = arena_rune_temp + $reward";
+			$durations = [3600, 86400, 604800];
+			if (!isset($durations[$val])) exit("&Error:Invalid time skip");
+			[$money, $earned] = ArenaHelper::skip($acc->data, $durations[$val]);
+			$update_fields[] = 'arena_dollar = :money, arena_rune_temp = :earned';
 		}
 
 		if ($acc->data['mush'] < $cost)
@@ -8931,9 +8808,15 @@ switch (strtolower($act)) {
 		$update_fields[] = "arena_merchant_items = '0:0,0:0,0:0'";
 		$update_fields[] = "arena_merchant_last_purchase = :today";
 
-		$stmt = $db->prepare("UPDATE players SET " . implode(', ', $update_fields) . " WHERE ID = :id");
-		$stmt->execute([':cost' => (int) $cost, ':today' => $today, ':id' => $acc->data['ID']]);
-
+		$params = [':cost' => (int)$cost, ':today' => $today, ':id' => $acc->data['ID']];
+		$where = 'ID = :id';
+		if ($type === 3) {
+			$where .= ' AND arena_dollar = :oldMoney AND arena_rune_temp = :oldEarned AND COALESCE(arena_merchant_last_purchase, 0) <> :day';
+			$params += [':money' => $money, ':earned' => $earned, ':oldMoney' => $acc->data['arena_dollar'],
+				':oldEarned' => $acc->data['arena_rune_temp'], ':day' => $today];
+		}
+		$stmt = $db->prepare("UPDATE players SET " . implode(', ', $update_fields) . " WHERE ".$where);
+		$stmt->execute($params);
 		/* merchant_debug.txt yazimi kaldirildi (SECURITY P1) */
 
 		$acc = new Account(null, null, false, false);
@@ -11969,7 +11852,7 @@ switch (strtolower($act)) {
 				switch ($r) {
 					case 1:
 						$waa = $bonus[0];
-						$muu = (int) round(Account::getQuestGold($prlvl, $goldbonus) * 4);
+						$muu = (int) round(Account::getEconomyGoldUnit($prlvl, $goldbonus) * 4);
 						break;
 					case 2:
 						$waa = $bonus[1];
@@ -11995,7 +11878,7 @@ switch (strtolower($act)) {
 				switch ($r) {
 					case 1:
 						$waa = $normal[0];
-						$muu = (int) round(Account::getQuestGold($prlvl, $goldbonus) * 2);
+						$muu = (int) round(Account::getEconomyGoldUnit($prlvl, $goldbonus) * 2);
 						break;
 					case 2:
 						$waa = $normal[1];
@@ -12044,7 +11927,7 @@ switch (strtolower($act)) {
 				$__hasUw = (int) $db->query("SELECT COUNT(*) FROM underworld WHERE owner = " . (int) $playerID)->fetchColumn() > 0;
 				if ($__hasUw) {
 					$waa = 9;
-					$soulGain = max(1, (int) round(Account::getQuestGold($prlvl, $goldbonus) / 100));
+					$soulGain = max(1, (int) round(Account::getEconomyGoldUnit($prlvl, $goldbonus) / 100));
 					$muu = $soulGain;
 				} else {
 					$r = 5; $waa = 0;

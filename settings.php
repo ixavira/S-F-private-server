@@ -779,9 +779,10 @@ $hunterrevivechance = 44;
 $weaponMultipliers = [2.3, 5.5, 2.8];
 $xpGenVersion = 1;
 $questMonsterBalanceMode = 'dynamic'; // actual combat simulation; no artificial loss percentage
-$tavernQuestBaseGoldCap = 10000000;    // normal ceiling: 10M displayed gold / quest
-$tavernQuestHardGoldCap = 20000000;    // perks may raise it, wire-safe hard ceiling: 20M
-$tavernQuestClientValueMax = 2000000000; // signed-int-safe silver/XP packet value
+$tavernQuestBaseGoldCap = 20000000;    // Normal gold per quest before bonuses
+$tavernQuestHardGoldCap = 40000000;    // Percentage ceiling before flat Mystic and Secret Vault
+$economyGoldUnitCap = 2500000;         // Reference unit for non-Tavern prices and rewards
+$tavernQuestClientValueMax = 2000000000; // XP only. Tavern gold uses 64-bit silver values.
 $tavernQuestXpLevelFractionCap = 0.20; // one quest can grant at most 20% of next level
 $tavernEnterCycleLimitPerMinute = 12; // applies only to requests triggered by the Enter key, never normal mouse play
 $tavernEnterMinFinishIntervalMs = 350; // filters key-repeat/macro cadence without penalizing ordinary interaction
@@ -901,7 +902,7 @@ $maxDungeonsShadow = 28;
 
 // Arena manager
 $arena = [
-    1 => [5, 1, 72],
+    1 => [6, 1, 72],
     2 => [100, 10, 360],
     3 => [2500, 40, 720],
     4 => [50000, 120, 1080],
@@ -929,26 +930,7 @@ $arena_calculator = [
 $sacrifice_multiply = 2;
 $arena_multiply = 2;
 
-// ─── ARENA MANAGER RÜN TAVANI ───────────────────────────────────────────────
-// ⚠️ BU DEĞER ÖNCEDEN `sf/misc.php` İÇİNE GÖMÜLÜ SİHİRLİ SAYIYDI (1000) ve
-//    kullanıcı "web shop'tan 2000 rün alıyorum ama arena manager 1000'i geçmiyor"
-//    diye bildirdi. Diğer denge ayarları burada olduğu için buraya taşındı.
-//
-// NE YAPAR: `Misc::getArenaRuneForMath()` rünü bu değere kırpar. Kırpılmış değer
-//   İKİ yerde birden kullanılır:
-//     1) ÜRETİM BONUSU  → $sacrifice_bonus = round(rün / 100 * 5)
-//        ve bu bonus üretimi DOĞRUDAN ÇARPAR:
-//        $prodVal = (seviye × taban × $arena_multiply) × $sacrifice_bonus × boost
-//     2) EKRANDA GÖSTERİLEN rün sayısı (idlesave alan 75)
-//
-// ⚠️ DENGE UYARISI: tavan = üretim çarpanının tavanı demek.
-//     1.000 rün  → bonus  50 → üretim ×50   (şu anki)
-//    10.000 rün  → bonus 500 → üretim ×500
-//   Yükseltmeden önce arena manager ekonomisinin bunu kaldırdığından emin ol.
-//
-// ⚠️ SHOP TUTARLILIĞI: `shop/config.php` içindeki rün paketleri bu tavanı aşarsa
-//    oyuncu kullanamayacağı rüne mantar öder. İkisi birlikte ayarlanmalı.
-$arena_rune_math_cap = 1000;
+// Arena Manager uses the entire rune balance for production and shop tiers.
 
 // Rün TAKASI (istemci: "Choose an item to swap", act `playersmithswaprunes`).
 $blacksmithMaxUpgradeLevel = 20;
@@ -971,11 +953,6 @@ $rune_shop_chance_start = 100;
 $rune_shop_chance_max = 100;
 $rune_shop_chance_max_at = 50000;
 $rune_shop_chance_curve = 1.3;
-$rune_shop_value_start_min = 1;
-$rune_shop_value_start_max = 2;
-$rune_shop_value_max = 50;
-$rune_shop_value_max_at = 250000;
-$rune_shop_value_curve = 1.3;
 
 // Events
 $currEvent = 104;

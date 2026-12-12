@@ -1046,9 +1046,5 @@ FINISH: unreviewed and undocumented is unfinished; this build ends with the fini
   }
 })();
 </script>
-<?php /* Satış duyurusu (2026-09-28) — sayfa açılınca gösterilir. Ayrıntı ve kapatma:
-   sf/sale_notice.php (dosya silinirse burası tek bayt basmaz). */
-$saleNoticeMode = 'landing';
-if (is_file(__DIR__ . '/sf/sale_notice.php')) { include __DIR__ . '/sf/sale_notice.php'; } ?>
 </body>
 </html>

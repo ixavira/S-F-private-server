@@ -42,7 +42,6 @@ CREATE TABLE `admin_audit` (
 -- Tablo döküm verisi `admin_audit`
 --
 
-INSERT INTO `admin_audit` (`id`, `admin_id`, `admin_name`, `action`, `target_id`, `detail`, `ip`, `created_at`) VALUES
 
 -- --------------------------------------------------------
 
@@ -78,7 +77,6 @@ CREATE TABLE `captcha_challenges` (
 -- Tablo döküm verisi `captcha_challenges`
 --
 
-INSERT INTO `captcha_challenges` (`token`, `answer_hash`, `scope`, `attempts`, `issue_ip`, `created_at`, `used_at`) VALUES
 
 -- --------------------------------------------------------
 
@@ -115,7 +113,6 @@ CREATE TABLE `copycats` (
 -- Tablo döküm verisi `copycats`
 --
 
-INSERT INTO `copycats` (`ID`, `owner`, `lvl`, `class`, `str`, `dex`, `intel`, `wit`, `luck`) VALUES
 
 -- --------------------------------------------------------
 
@@ -252,7 +249,6 @@ CREATE TABLE `fortress` (
 -- Tablo döküm verisi `fortress`
 --
 
-INSERT INTO `fortress` (`fortressID`, `owner`, `stone`, `wood`, `u1`, `u2`, `u3`, `ul1`, `ul2`, `ul3`, `ut1`, `ut2`, `ut3`, `uttime1`, `uttime2`, `uttime3`, `enemyid`, `enemytime`, `build_id`, `build_start`, `build_end`, `dig_start`, `dig_end`, `gather1`, `gather2`, `gather3`, `hok`, `b0`, `b1`, `b2`, `b3`, `b4`, `b5`, `b6`, `b7`, `b8`, `b9`, `b10`, `b11`, `forthonor`, `shield_until`, `wood_sec`, `stone_sec`, `b13`, `b12`, `safe_wood`, `safe_stone`) VALUES
 
 -- --------------------------------------------------------
 
@@ -283,7 +279,6 @@ CREATE TABLE `fortressfightlogs` (
 -- Tablo döküm verisi `fortressfightlogs`
 --
 
-INSERT INTO `fortressfightlogs` (`ID`, `attacker`, `defender`, `attackername`, `defendername`, `won`, `log`, `att_stone`, `att_wood`, `att_honor`, `att_units`, `def_stone`, `def_wood`, `def_honor`, `def_units`, `time`) VALUES
 
 -- --------------------------------------------------------
 
@@ -303,7 +298,6 @@ CREATE TABLE `god_mayhem` (
 -- Tablo döküm verisi `god_mayhem`
 --
 
-INSERT INTO `god_mayhem` (`player_id`, `god_id`, `spent_points`, `joined_at`, `last_upgrade_at`) VALUES
 -- --------------------------------------------------------
 
 --
@@ -597,7 +591,6 @@ CREATE TABLE `guildchat` (
 -- Tablo döküm verisi `guildchat`
 --
 
-INSERT INTO `guildchat` (`ID`, `guildID`, `playerID`, `message`, `time`, `chattime`, `spec`) VALUES
 
 -- --------------------------------------------------------
 
@@ -619,7 +612,6 @@ CREATE TABLE `guildfightlogs` (
 -- Tablo döküm verisi `guildfightlogs`
 --
 
-INSERT INTO `guildfightlogs` (`ID`, `guildAttacker`, `guildDefender`, `log`, `endLog`, `time`, `save`) VALUES
 
 -- --------------------------------------------------------
 
@@ -638,7 +630,6 @@ CREATE TABLE `guildfights` (
 -- Tablo döküm verisi `guildfights`
 --
 
-INSERT INTO `guildfights` (`ID`, `guildAttacker`, `guildDefender`, `time`) VALUES
 
 -- --------------------------------------------------------
 
@@ -656,7 +647,6 @@ CREATE TABLE `guildinvites` (
 -- Tablo döküm verisi `guildinvites`
 --
 
-INSERT INTO `guildinvites` (`ID`, `guildID`, `playerID`) VALUES
 
 -- --------------------------------------------------------
 
@@ -696,7 +686,6 @@ CREATE TABLE `guilds` (
 -- Tablo döküm verisi `guilds`
 --
 
-INSERT INTO `guilds` (`ID`, `name`, `base`, `treasure`, `instructor`, `silver`, `mush`, `honor`, `portal`, `portal_hp`, `dungeon`, `attack_init`, `event_trigger_count`, `descr`, `catapult`, `hellevator`, `hellevator_points`, `grouppetid`, `grouppetlevel`, `grouppetbosslevel`, `grouppetbosslife`, `grouppetbosslifemax`, `grouppetbossmax`, `grouppetbosslastbattle`, `grouppetbosslastdefeatdate`) VALUES
 
 -- --------------------------------------------------------
 
@@ -872,7 +861,6 @@ CREATE TABLE `hellevatorfightlogs` (
 -- Tablo döküm verisi `hellevatorfightlogs`
 --
 
-INSERT INTO `hellevatorfightlogs` (`ID`, `player`, `floor`, `monster`, `won`, `log`, `reward`, `time`) VALUES
 -- --------------------------------------------------------
 
 --
@@ -932,7 +920,6 @@ CREATE TABLE `hellevator_reward_claims` (
 -- Tablo döküm verisi `hellevator_reward_claims`
 --
 
-INSERT INTO `hellevator_reward_claims` (`event_end`, `player_id`, `place`, `claimed_at`) VALUES
 
 -- --------------------------------------------------------
 
@@ -973,7 +960,6 @@ CREATE TABLE `items` (
 -- Tablo döküm verisi `items`
 --
 
-INSERT INTO `items` (`ID`, `owner`, `slot`, `type`, `item_id`, `dmg_min`, `dmg_max`, `a1`, `a2`, `a3`, `a4`, `a5`, `a6`, `value_silver`, `value_mush`) VALUES
 
 -- --------------------------------------------------------
 
@@ -995,7 +981,6 @@ CREATE TABLE `messages` (
 -- Tablo döküm verisi `messages`
 --
 
-INSERT INTO `messages` (`ID`, `sender`, `reciver`, `time`, `topic`, `message`, `hasRead`) VALUES
 
 -- --------------------------------------------------------
 
@@ -1019,7 +1004,6 @@ CREATE TABLE `petfightlogs` (
 -- Tablo döküm verisi `petfightlogs`
 --
 
-INSERT INTO `petfightlogs` (`ID`, `player`, `enemy`, `enemyname`, `ftype`, `won`, `log`, `reward`, `time`) VALUES
 -- --------------------------------------------------------
 
 --
@@ -1040,7 +1024,6 @@ CREATE TABLE `playerfightlogs` (
 -- Tablo döküm verisi `playerfightlogs`
 --
 
-INSERT INTO `playerfightlogs` (`ID`, `attacker`, `defender`, `log`, `endlog`, `time`, `save`) VALUES
 -- --------------------------------------------------------
 
 --
@@ -1318,7 +1301,6 @@ CREATE TABLE `players` (
 -- Tablo döküm verisi `players`
 --
 
-INSERT INTO `players` (`ID`, `name`, `password`, `ip`, `banned`, `email`, `gframe`, `perm`, `face`, `description`, `newday`, `ssid`, `wheel`, `wheelcounts`, `newwheel`, `poll`, `lvl`, `exp`, `expType`, `quest_dur1`, `quest_dur2`, `quest_dur3`, `quest_exp1`, `quest_exp2`, `quest_exp3`, `quest_silver1`, `quest_silver2`, `quest_silver3`, `quest_start`, `str`, `dex`, `intel`, `wit`, `luck`, `potion_type1`, `potion_type2`, `potion_type3`, `potion_dur1`, `potion_dur2`, `potion_dur3`, `silver`, `mush`, `thirst`, `beers`, `honor`, `pethonor`, `forthonor`, `race`, `gender`, `class`, `mount`, `mount_time`, `hourglass`, `album`, `album_data`, `status`, `status_extra`, `status_time`, `dungeon_time`, `arena_time`, `arena_nme1`, `arena_nme2`, `arena_nme3`, `tower`, `wcaura`, `wcexp`, `wcdate`, `portal`, `portal_hp`, `portal_time`, `gportal_time`, `guild`, `guild_rank`, `guild_fight`, `event_trigger_count`, `pets`, `petsDung`, `petsFed`, `petsPvP`, `petsBest1`, `petsBest2`, `petsBest3`, `mirror`, `donatesilver`, `donatemush`, `whisper`, `fightswon`, `questsdone`, `mushrooms_found`, `spent_mush_guild`, `workedhours`, `maxhonor`, `invites`, `friends`, `blacksmith`, `achiData`, `noinv`, `flag`, `language`, `tutorial`, `luckycoin`, `accountsave`, `renew`, `lightdungeons`, `shadowdungeons`, `idols`, `twister`, `unlockmirror`, `petnest`, `petsunlock`, `food_black`, `food_orange`, `food_green`, `food_red`, `food_blue`, `skill_treasure`, `skill_instructor`, `skill_pet`, `calenderDay`, `calenderNext`, `dungeonLightResetCount`, `dungeonShadowResetCount`, `towerResetCount`, `twisterResetCount`, `idolsResetCount`, `portrait`, `usysclass`, `voucherToday`, `acpSession`, `last_mush_reward_date`, `last_daily_gift_date`, `dice`, `dice_time`, `last_lightdungeon_purchase`, `last_shadowdungeon_purchase`, `last_tower_purchase`, `last_twister_purchase`, `last_idols_purchase`, `last_daily_dice_reset_date`, `premium`, `milestone_sent`, `last_premium_gift_date`, `tavern_arch`, `last_achievement_claim_date`, `achievement_level`, `blacksmith_level`, `blacksmith_points`, `last_blacksmith_claim_date`, `wheelcount_points`, `wheelcount_level`, `last_wheelcount_claim_date`, `diceroll_level`, `diceroll_points`, `last_diceroll_claim_date`, `gladiator_level`, `gladiator_points`, `last_gladiator_claim_date`, `beer_level`, `beer_points`, `last_beer_claim_date`, `has_claimed_once_gift`, `woodcoin`, `arena_manager_1`, `arena_manager_2`, `arena_manager_3`, `arena_manager_4`, `arena_manager_5`, `arena_manager_6`, `arena_manager_7`, `arena_manager_8`, `arena_manager_9`, `arena_manager_10`, `arena_manager_1_start`, `arena_manager_2_start`, `arena_manager_3_start`, `arena_manager_4_start`, `arena_manager_5_start`, `arena_manager_6_start`, `arena_manager_7_start`, `arena_manager_8_start`, `arena_manager_9_start`, `arena_manager_10_start`, `arena_manager_1_end`, `arena_manager_2_end`, `arena_manager_3_end`, `arena_manager_4_end`, `arena_manager_5_end`, `arena_manager_6_end`, `arena_manager_7_end`, `arena_manager_8_end`, `arena_manager_9_end`, `arena_manager_10_end`, `arena_dollar`, `arena_rune`, `arena_rune_temp`, `arena_boost_money`, `arena_boost_speed`, `dq_type`, `dq_current`, `dq_outof`, `dq_reward`, `claim_dq`, `mask_type`, `hellevator`, `arena_merchant_items`, `arena_merchant_last_purchase`, `hellevator_points`, `hellevator_points_today`, `hellevator_points_day`, `hellevator_best`, `hellevator_last_fight`, `hellevator_save`, `hellevator_tickets`, `hellevator_ticket_time`, `hellevator_reward_frame_end`, `portrait_base`, `portrait_frame`, `legendary_dungeon_save`, `legendary_dungeon_updated`, `legendary_dungeon_claimed_floor`, `achi_meta`, `hellevator_daily_claim_day`, `hellevator_daily_claim_count`, `holyGrail`, `fortresswon`, `grouppetbattlecount`, `nextfreegrouppetbattledate`, `grouppetbattletime`, `grouppetattribut`, `dailyquesthydrabonus`, `uw_claim_quest`, `legendary_dungeon_state`, `legendary_dungeon_last_try`, `potion_state`, `quest_state`, `arena_manager_state`, `league_points`, `league_id`, `league_wins`, `league_losses`, `league_last_fight`, `legendary_status`, `arena_bot_owner`, `arena_bot_created`, `hellevator_chests_yesterday`, `hellevator_chests_collected`, `hellevator_chests_day`, `fortress_bot_owner`, `fortress_bot_created`, `toilet_key_bought`, `premium_until`, `premium_daily_last`, `boost_xp_until`, `boost_gold_until`, `honor_shield_until`, `hellevator_pending_from`, `hellevator_pending_to`, `arena_xp_fights_today`, `arena_xp_fights_day`, `reg_ip`, `hellevator_joined`, `guild_joined`, `hellevator_delevel_day`, `hellevator_delevel_notice`) VALUES
 --
 -- Tetikleyiciler `players`
 --
@@ -1346,7 +1328,6 @@ CREATE TABLE `player_delete_audit` (
 -- Tablo döküm verisi `player_delete_audit`
 --
 
-INSERT INTO `player_delete_audit` (`audit_id`, `player_id`, `player_name`, `deleted_at`, `db_user`, `connection_id`) VALUES
 
 -- --------------------------------------------------------
 
@@ -1366,7 +1347,6 @@ CREATE TABLE `player_legendary_album` (
 -- Tablo döküm verisi `player_legendary_album`
 --
 
-INSERT INTO `player_legendary_album` (`player_id`, `type`, `forclass`, `pic`, `found_at`) VALUES
 
 -- --------------------------------------------------------
 
@@ -1385,7 +1365,6 @@ CREATE TABLE `player_recovery_codes` (
 -- Tablo döküm verisi `player_recovery_codes`
 --
 
-INSERT INTO `player_recovery_codes` (`player_id`, `code_hash`, `created_at`, `used_at`) VALUES
 
 -- --------------------------------------------------------
 
@@ -1409,7 +1388,6 @@ CREATE TABLE `portalfightlogs` (
 -- Tablo döküm verisi `portalfightlogs`
 --
 
-INSERT INTO `portalfightlogs` (`ID`, `player`, `guild`, `monster`, `ftype`, `won`, `log`, `reward`, `time`) VALUES
 
 -- --------------------------------------------------------
 
@@ -1463,7 +1441,6 @@ CREATE TABLE `rewarble_codes` (
 -- Tablo döküm verisi `rewarble_codes`
 --
 
-INSERT INTO `rewarble_codes` (`id`, `player_id`, `code`, `code_hash`, `article_identifier`, `mush`, `fiat_amount`, `fiat_currency`, `status`, `submit_ip`, `admin_note`, `reviewed_by`, `created_at`, `reviewed_at`, `order_id`) VALUES
 
 -- --------------------------------------------------------
 
@@ -1489,7 +1466,6 @@ CREATE TABLE `sf_announcements` (
 -- Tablo döküm verisi `sf_announcements`
 --
 
-INSERT INTO `sf_announcements` (`id`, `title`, `body`, `kind`, `pinned`, `published`, `starts_at`, `ends_at`, `created_by`, `created_at`, `updated_at`) VALUES
 
 -- --------------------------------------------------------
 
@@ -1513,7 +1489,6 @@ CREATE TABLE `sf_anticheat_auth_attempts` (
 -- Tablo döküm verisi `sf_anticheat_auth_attempts`
 --
 
-INSERT INTO `sf_anticheat_auth_attempts` (`id`, `player_id`, `attempt_type`, `outcome`, `username_hash`, `ip_hash`, `device_hash`, `ua_hash`, `created_at`) VALUES
 
 -- --------------------------------------------------------
 
@@ -1560,7 +1535,6 @@ CREATE TABLE `sf_anticheat_cases` (
 -- Tablo döküm verisi `sf_anticheat_cases`
 --
 
-INSERT INTO `sf_anticheat_cases` (`id`, `player_id`, `status`, `severity`, `score`, `reasons_json`, `evidence_count`, `first_seen_at`, `last_seen_at`, `last_notified_at`, `reviewed_by`, `review_note`) VALUES
 
 -- --------------------------------------------------------
 
@@ -1591,7 +1565,6 @@ CREATE TABLE `sf_anticheat_daily` (
 -- Tablo döküm verisi `sf_anticheat_daily`
 --
 
-INSERT INTO `sf_anticheat_daily` (`player_id`, `day_date`, `first_at`, `last_at`, `request_count`, `blocked_count`, `quest_count`, `arena_win_count`, `fortress_win_count`, `level_gain`, `exp_gain`, `silver_gain`, `silver_spend`, `mush_gain`, `mush_spend`, `stat_gain`) VALUES
 
 -- --------------------------------------------------------
 
@@ -1630,7 +1603,6 @@ CREATE TABLE `sf_anticheat_events` (
 -- Tablo döküm verisi `sf_anticheat_events`
 --
 
-INSERT INTO `sf_anticheat_events` (`id`, `case_id`, `request_id`, `player_id`, `rule_code`, `severity`, `score`, `act`, `summary`, `evidence_json`, `created_at`) VALUES
 
 -- --------------------------------------------------------
 
@@ -1651,7 +1623,6 @@ CREATE TABLE `sf_anticheat_identities` (
 -- Tablo döküm verisi `sf_anticheat_identities`
 --
 
-INSERT INTO `sf_anticheat_identities` (`player_id`, `identity_kind`, `identity_hash`, `first_seen_at`, `last_seen_at`, `seen_count`) VALUES
 
 -- --------------------------------------------------------
 
@@ -1675,7 +1646,6 @@ CREATE TABLE `sf_anticheat_ledger` (
 -- Tablo döküm verisi `sf_anticheat_ledger`
 --
 
-INSERT INTO `sf_anticheat_ledger` (`id`, `request_id`, `player_id`, `act`, `field_name`, `before_value`, `after_value`, `delta_value`, `created_at`) VALUES
 
 -- --------------------------------------------------------
 
@@ -1698,7 +1668,6 @@ CREATE TABLE `sf_anticheat_login_proofs` (
 -- Tablo döküm verisi `sf_anticheat_login_proofs`
 --
 
-INSERT INTO `sf_anticheat_login_proofs` (`player_id`, `proof_hash`, `device_hash`, `ip_hash`, `first_seen_at`, `last_seen_at`, `seen_count`, `cross_device_count`) VALUES
 -- --------------------------------------------------------
 
 --
@@ -1745,7 +1714,6 @@ CREATE TABLE `sf_anticheat_profiles` (
 -- Tablo döküm verisi `sf_anticheat_profiles`
 --
 
-INSERT INTO `sf_anticheat_profiles` (`player_id`, `first_seen_at`, `last_seen_at`, `registered_at`, `baseline_level`, `baseline_silver`, `baseline_mush`, `risk_score`, `restricted_until`, `request_count`, `last_ip_hash`, `last_device_hash`, `last_ua_hash`) VALUES
 -- --------------------------------------------------------
 
 --
@@ -1766,7 +1734,6 @@ CREATE TABLE `sf_anticheat_rate_limits` (
 -- Tablo döküm verisi `sf_anticheat_rate_limits`
 --
 
-INSERT INTO `sf_anticheat_rate_limits` (`player_id`, `bucket`, `window_started_at`, `request_count`, `strikes`, `last_blocked_at`, `cooldown_until`) VALUES
 
 -- --------------------------------------------------------
 
@@ -1799,7 +1766,6 @@ CREATE TABLE `sf_anticheat_requests` (
 -- Tablo döküm verisi `sf_anticheat_requests`
 --
 
-INSERT INTO `sf_anticheat_requests` (`id`, `request_uuid`, `player_id`, `act`, `started_at`, `completed_at`, `duration_ms`, `outcome`, `ip_hash`, `device_hash`, `session_hash`, `ua_hash`, `args_json`, `before_json`, `after_json`, `delta_json`, `risk_score`, `rules_json`) VALUES
 
 -- --------------------------------------------------------
 
@@ -1850,7 +1816,6 @@ CREATE TABLE `sf_autoplayer_accounts` (
 -- Tablo döküm verisi `sf_autoplayer_accounts`
 --
 
-INSERT INTO `sf_autoplayer_accounts` (`id`, `player_id`, `world_no`, `name`, `credential_cipher`, `session_cipher`, `persona_json`, `state`, `lifecycle_until`, `next_poll_at`, `next_action_at`, `active_since`, `last_action_at`, `last_progress_at`, `last_action`, `last_shop_level`, `webshop_blocked`, `last_error`, `error_count`, `strategy_code`, `goal_code`, `goal_step`, `goal_updated_at`, `progress_level`, `progress_exp`, `progress_quests`, `progress_checked_at`, `actions_total`, `actions_failed`, `stuck_count`, `last_recovery_at`, `webshop_blocked_until`, `created_at`, `account_expires_at`, `retired_at`, `updated_at`) VALUES
 
 -- --------------------------------------------------------
 
@@ -1893,7 +1858,6 @@ CREATE TABLE `sf_autoplayer_events` (
 -- Tablo döküm verisi `sf_autoplayer_events`
 --
 
-INSERT INTO `sf_autoplayer_events` (`id`, `account_id`, `player_id`, `event_type`, `action`, `outcome`, `detail_json`, `created_at`) VALUES
 
 -- --------------------------------------------------------
 
@@ -1945,7 +1909,6 @@ CREATE TABLE `sf_autoplayer_metrics_15m` (
 -- Tablo döküm verisi `sf_autoplayer_metrics_15m`
 --
 
-INSERT INTO `sf_autoplayer_metrics_15m` (`bucket_start`, `runs_count`, `actions_success`, `actions_rejected`, `errors_count`, `tavern_actions`, `combat_actions`, `economy_actions`, `social_actions`, `builder_actions`, `other_actions`, `quests_gained`, `levels_gained`, `stuck_recoveries`, `latency_ms_total`, `latency_samples`, `updated_at`) VALUES
 
 -- --------------------------------------------------------
 
@@ -1973,7 +1936,6 @@ CREATE TABLE `sf_autoplayer_runs` (
 -- Tablo döküm verisi `sf_autoplayer_runs`
 --
 
-INSERT INTO `sf_autoplayer_runs` (`id`, `started_at`, `finished_at`, `mode`, `target_online`, `world_quota`, `managed_count`, `active_count`, `online_count`, `transitions_count`, `actions_count`, `errors_count`, `summary_json`) VALUES
 
 -- --------------------------------------------------------
 
@@ -1992,7 +1954,6 @@ CREATE TABLE `sf_blacksmith_upgrade_ledger` (
 -- Tablo döküm verisi `sf_blacksmith_upgrade_ledger`
 --
 
-INSERT INTO `sf_blacksmith_upgrade_ledger` (`item_id`, `owner_id`, `paid_mask`, `updated_at`) VALUES
 
 -- --------------------------------------------------------
 
@@ -2075,7 +2036,6 @@ CREATE TABLE `sf_economy_integrity_corrections` (
 -- Tablo döküm verisi `sf_economy_integrity_corrections`
 --
 
-INSERT INTO `sf_economy_integrity_corrections` (`id`, `player_id`, `corrected_mush`, `before_mush`, `after_mush`, `unrecovered_mush`, `gross_excess_mush`, `consumed_excess_mush`, `offending_wins`, `first_offending_ledger_id`, `source_last_ledger_id`, `evidence_json`, `created_at`) VALUES
 -- --------------------------------------------------------
 
 --
@@ -2117,7 +2077,6 @@ CREATE TABLE `sf_economy_integrity_runs` (
 -- Tablo döküm verisi `sf_economy_integrity_runs`
 --
 
-INSERT INTO `sf_economy_integrity_runs` (`id`, `last_claimed_at`, `last_completed_at`, `last_status`, `last_error`, `last_candidates`, `last_corrected_players`, `last_corrected_mush`) VALUES
 
 -- --------------------------------------------------------
 
@@ -2138,7 +2097,6 @@ CREATE TABLE `sf_economy_integrity_state` (
 -- Tablo döküm verisi `sf_economy_integrity_state`
 --
 
-INSERT INTO `sf_economy_integrity_state` (`player_id`, `last_ledger_id`, `corrected_total`, `unrecovered_total`, `observed_excess_total`, `last_scan_at`) VALUES
 
 -- --------------------------------------------------------
 
@@ -2165,7 +2123,6 @@ CREATE TABLE `sf_giveaways` (
 -- Tablo döküm verisi `sf_giveaways`
 --
 
-INSERT INTO `sf_giveaways` (`id`, `title`, `description`, `entry_cost`, `mode`, `winners`, `reward_json`, `ends_at`, `status`, `drawn_at`, `created_by`, `created_at`) VALUES
 -- --------------------------------------------------------
 
 --
@@ -2182,7 +2139,6 @@ CREATE TABLE `sf_giveaway_entries` (
 -- Tablo döküm verisi `sf_giveaway_entries`
 --
 
-INSERT INTO `sf_giveaway_entries` (`giveaway_id`, `player_id`, `joined_at`) VALUES
 
 -- --------------------------------------------------------
 
@@ -2203,7 +2159,6 @@ CREATE TABLE `sf_giveaway_wins` (
 -- Tablo döküm verisi `sf_giveaway_wins`
 --
 
-INSERT INTO `sf_giveaway_wins` (`id`, `giveaway_id`, `player_id`, `reward_json`, `won_at`, `claimed_at`) VALUES
 
 -- --------------------------------------------------------
 
@@ -2228,7 +2183,6 @@ CREATE TABLE `sf_item_stat_repair_rows` (
 -- Tablo döküm verisi `sf_item_stat_repair_rows`
 --
 
-INSERT INTO `sf_item_stat_repair_rows` (`run_id`, `item_id`, `owner_id`, `rarity`, `before_a4`, `before_a5`, `before_a6`, `after_a4`, `after_a5`, `after_a6`) VALUES
 
 -- --------------------------------------------------------
 
@@ -2251,7 +2205,6 @@ CREATE TABLE `sf_item_stat_repair_runs` (
 -- Tablo döküm verisi `sf_item_stat_repair_runs`
 --
 
-INSERT INTO `sf_item_stat_repair_runs` (`id`, `version`, `admin_id`, `changed_items`, `changed_fields`, `status`, `created_at`, `rolled_back_at`) VALUES
 -- --------------------------------------------------------
 
 --
@@ -2321,7 +2274,6 @@ CREATE TABLE `shop_donation_claims` (
 -- Tablo döküm verisi `shop_donation_claims`
 --
 
-INSERT INTO `shop_donation_claims` (`player_id`, `tier`, `claimed_at`) VALUES
 
 -- --------------------------------------------------------
 
@@ -2339,7 +2291,6 @@ CREATE TABLE `shop_level_claims` (
 -- Tablo döküm verisi `shop_level_claims`
 --
 
-INSERT INTO `shop_level_claims` (`player_id`, `lvl`, `claimed_at`) VALUES
 
 -- --------------------------------------------------------
 
@@ -2393,7 +2344,6 @@ CREATE TABLE `shop_orders` (
 -- Tablo döküm verisi `shop_orders`
 --
 
-INSERT INTO `shop_orders` (`id`, `player_id`, `article_identifier`, `address`, `addr_index`, `fiat_amount`, `fiat_currency`, `btc_amount`, `satoshi`, `rate`, `content_json`, `status`, `confirmations`, `received_satoshi`, `created_at`, `expires_at`, `granted_at`, `last_checked`, `coin`, `buyer_name`, `buyer_email`, `buyer_contact`, `fulfilment_status`, `admin_note`, `contacted_at`) VALUES
 
 -- --------------------------------------------------------
 
@@ -2411,7 +2361,6 @@ CREATE TABLE `shop_player_portraits` (
 -- Tablo döküm verisi `shop_player_portraits`
 --
 
-INSERT INTO `shop_player_portraits` (`player_id`, `portrait_id`, `bought_at`) VALUES
 
 -- --------------------------------------------------------
 
@@ -2430,7 +2379,6 @@ CREATE TABLE `shop_res_daily` (
 -- Tablo döküm verisi `shop_res_daily`
 --
 
-INSERT INTO `shop_res_daily` (`player_id`, `resource`, `day`, `total`) VALUES
 
 -- --------------------------------------------------------
 
@@ -2451,7 +2399,6 @@ CREATE TABLE `shop_tickets` (
 -- Tablo döküm verisi `shop_tickets`
 --
 
-INSERT INTO `shop_tickets` (`id`, `player_id`, `subject`, `status`, `created_at`, `updated_at`) VALUES
 
 -- --------------------------------------------------------
 
@@ -2472,7 +2419,6 @@ CREATE TABLE `shop_ticket_messages` (
 -- Tablo döküm verisi `shop_ticket_messages`
 --
 
-INSERT INTO `shop_ticket_messages` (`id`, `ticket_id`, `sender_id`, `is_admin`, `message`, `created_at`) VALUES
 -- --------------------------------------------------------
 
 --
@@ -2513,7 +2459,6 @@ CREATE TABLE `underworld` (
 -- Tablo döküm verisi `underworld`
 --
 
-INSERT INTO `underworld` (`ID`, `owner`, `soul`, `heart`, `gate`, `torture`, `keeper`, `extractor`, `goblin`, `gladiator`, `troll`, `gold`, `time`, `build_id`, `build_start`, `build_end`, `gather1`, `gather2`, `gather3`, `claim_gold`, `lured`, `unit_goblins`, `unit_trolls`, `unit_keeper`, `battle_lvl`, `timeamount`, `uwhonor`) VALUES
 
 -- --------------------------------------------------------
 
@@ -2536,7 +2481,6 @@ CREATE TABLE `underworldfightlogs` (
 -- Tablo döküm verisi `underworldfightlogs`
 --
 
-INSERT INTO `underworldfightlogs` (`ID`, `player`, `enemy`, `enemyname`, `won`, `log`, `reward`, `time`) VALUES
 -- --------------------------------------------------------
 
 --
@@ -2555,7 +2499,6 @@ CREATE TABLE `uploaded_portraits` (
 -- Tablo döküm verisi `uploaded_portraits`
 --
 
-INSERT INTO `uploaded_portraits` (`id`, `player_id`, `portrait_path`, `portrait_id`, `created_at`) VALUES
 
 -- --------------------------------------------------------
 
@@ -2587,7 +2530,6 @@ CREATE TABLE `web_chat` (
 -- Tablo döküm verisi `web_chat`
 --
 
-INSERT INTO `web_chat` (`id`, `player_id`, `message`, `created_at`) VALUES
 
 -- --------------------------------------------------------
 

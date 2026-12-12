@@ -1176,10 +1176,7 @@ class Misc
 		return ($out === '') ? '0' : $out;
 	}
 
-	public static function getArenaRuneForMath($value): int {
-		$defaultCap = 1000;
-		$cap = isset($GLOBALS['arena_rune_math_cap']) ? (int)$GLOBALS['arena_rune_math_cap'] : $defaultCap;
-		if ($cap <= 0) $cap = $defaultCap;
-		return self::clampUnsignedIntStringToInt($value, $cap);
+	public static function getArenaRuneForMath($value): string {
+		return self::normalizeUnsignedIntString($value);
 	}
 }

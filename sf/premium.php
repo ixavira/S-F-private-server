@@ -222,9 +222,8 @@ function sf_premium_daily_claim(PDO $db, int $playerId, ?int $now = null): array
    · *"+25% more gold in Dungeons"* — bu sunucuda zindan dövüşü ALTIN VERMİYOR
      (`req.php`: `$rewardLog[2]` satırı yorumda, ödül yalnız XP + eşya).
      Çarpılacak bir sayı yok; oran yazılsa hiçbir şey yapmazdı.
-   · Tavern altını artık `Account::getTavernQuestReward()` içinde 10M normal / 20M
-     hard tavana sahiptir. Premium, Boost ve God Mayhem ödülü ve erişilebilir
-     tavanı birlikte yükseltir; istemci signed-int alanı hiçbir zaman taşmaz. */
+   · `Account::getTavernQuestReward()` içinde Premium hem altın ödülünü
+     hem de yüzde bonuslarıyla ulaşılabilen tavanı yükseltir. */
 
 /** Ayardan yüzdeler. Anahtarlar `gm_mult` anahtarlarıyla AYNI olmalı. */
 function sf_premium_perks(): array

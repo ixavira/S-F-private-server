@@ -726,15 +726,15 @@ class Underworld{
 		// Set gold claim
 		// Gold lvl 1
 		if($this->data["gold"] == 0) {
-			//$this->data["claim_gold"] = Account::getQuestGold(rand(98, 100), $goldbonus) / 3;
+			//$this->data["claim_gold"] = Account::getEconomyGoldUnit(rand(98, 100), $goldbonus) / 3;
 				
-			$this->data["claim_gold"] = Account::getQuestGold($lvl, $GLOBALS['goldbonus']) / 2;
+			$this->data["claim_gold"] = Account::getEconomyGoldUnit($lvl, $GLOBALS['goldbonus']) / 2;
 			$this->data["claim_gold"] = $this->checkHourlyGold($this->data["claim_gold"]);
 				
 		} else { // Gold lvl above 1
-			//$this->data["claim_gold"] = Account::getQuestGold(rand (98, 100), $goldbonus) * ($this->data["gold"]);
+			//$this->data["claim_gold"] = Account::getEconomyGoldUnit(rand (98, 100), $goldbonus) * ($this->data["gold"]);
 			
-			$this->data["claim_gold"] = Account::getQuestGold($lvl, $GLOBALS['goldbonus']) * ($this->data["gold"] + 2);
+			$this->data["claim_gold"] = Account::getEconomyGoldUnit($lvl, $GLOBALS['goldbonus']) * ($this->data["gold"] + 2);
 			$this->data["claim_gold"] = $this->checkHourlyGold($this->data["claim_gold"]);	
 			
 		}

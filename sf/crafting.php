@@ -84,7 +84,7 @@ function sf_craft_unit(int $lvl): int
 {
     $lv = max(1, $lvl);
     $mid = (int) floor((($lv * $lv * ($lv * 3 + 7) + $lv * $lv * ($lv * 2 + 7)) / 2 / 9) / 100);
-    $cap = (int) floor(max(1, (int) ($GLOBALS['tavernQuestBaseGoldCap'] ?? 10000000)) / 4);
+    $cap = (int)($GLOBALS['economyGoldUnitCap'] ?? 2500000);
     return max(100, min($mid, $cap));
 }
 
