@@ -1,0 +1,28 @@
+# ═══════════════════════════════════════════════════════════════════════════
+# sf/ — DOĞRUDAN WEB ERİŞİMİNE KAPALI (yalnız `require` ile kullanılır)
+# ═══════════════════════════════════════════════════════════════════════════
+# NEDEN (2026-07-27 denetimi):
+#   1. `/sf/` **dizin listesi** açıktı → sunucunun TÜM kaynak dosya adları
+#      (account.php, payment.php, captcha.php, rewarble.php …) listeleniyordu.
+#      Saldırgan için ücretsiz keşif.
+#   2. Dosyalar tek başına çağrılınca PHP **uyarı basıyordu**, örn:
+#        "Undefined variable $database_host in C:\laragon\www\sf\settings.runtime.php"
+#      ⇒ tam sunucu yolu + iç yapı sızıyordu.
+#   3. `sf/shop_catalog.json` (fiyat/paket kataloğu) doğrudan indirilebiliyordu.
+#
+# Bu klasördeki hiçbir dosya tarayıcıdan çağrılmaz — hepsi `require` ile
+# yüklenen kütüphanedir (denetlendi: istemci/JS tarafında SIFIR referans).
+# `require` bu kuraldan ETKİLENMEZ; kural yalnız HTTP isteklerini keser.
+#
+# ⚠️ nginx →  location ^~ /sf/ { deny all; }
+# ═══════════════════════════════════════════════════════════════════════════
+
+<IfModule mod_authz_core.c>
+    Require all denied
+</IfModule>
+<IfModule !mod_authz_core.c>
+    Order allow,deny
+    Deny from all
+</IfModule>
+
+Options -Indexes

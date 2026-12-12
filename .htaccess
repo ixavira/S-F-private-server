@@ -1,0 +1,67 @@
+# ═══════════════════════════════════════════════════════════════════════════
+# KÖK GÜVENLİK KURALLARI (2026-07-27 denetimi)
+# ═══════════════════════════════════════════════════════════════════════════
+# ⚠️ BİLEREK MİNİMAL: burada yönlendirme/rewrite YOK. Oyun akışı `index.php` ve
+#    `req.php` üzerinden yürüyor; kök .htaccess'e karmaşık kural koymak onları
+#    sessizce bozabilir. Yalnızca İKİ şey yapılır:
+#      1. dizin listelemeyi kapat
+#      2. asla sunulmaması gereken dosya adlarını reddet
+#
+#    Klasör bazlı engellemeler AYRI dosyalarda:
+#      scratchpad/.htaccess · log/.htaccess · tmp/.htaccess ·
+#      .claude/.htaccess · sf/.htaccess
+#
+# ⚠️ nginx'e taşınırsa bu dosya İŞE YARAMAZ; eşdeğerleri elle yazılmalı
+#    (`autoindex off;` + konum bazlı `deny all;`).
+# ═══════════════════════════════════════════════════════════════════════════
+
+# ─── 1) Dizin listeleme kapalı ──────────────────────────────────────────────
+# Denetimde şunlar dosya adlarını listeliyordu: /res/ · /res/img/ · /shop/img/
+# · /payment/ · /2.0/ · /tools/ · /000000000000000000000000000/
+# Dizin listesi saldırgana ücretsiz keşif verir (hangi dosyalar var, hangi
+# yedekler unutulmuş). İçerik erişimi ETKİLENMEZ — yalnız LİSTE kapanır.
+Options -Indexes
+
+# ─── 2) Asla sunulmaması gereken dosyalar ───────────────────────────────────
+# ★ 2026-12: `.dat` added. req.php writes `log.dat` to the web root when
+#   $logRequests is on, and it holds decrypted requests including session ids.
+# Yedek/geçici/sürüm-kontrol artıkları. Şu an yoklar (404) ama bir gün
+# yanlışlıkla oluşursa kaynak kodu ya da sırlar açığa çıkardı.
+<IfModule mod_authz_core.c>
+    <FilesMatch "(?i)\.(bak|old|orig|save|swp|swo|tmp|orig|log|sql|sqlite|db|ini|env|md|yml|yaml|lock|dist|dat)$|~$|^\.">
+        Require all denied
+    </FilesMatch>
+</IfModule>
+<IfModule !mod_authz_core.c>
+    <FilesMatch "(?i)\.(bak|old|orig|save|swp|swo|tmp|orig|log|sql|sqlite|db|ini|env|md|yml|yaml|lock|dist|dat)$|~$|^\.">
+        Order allow,deny
+        Deny from all
+    </FilesMatch>
+</IfModule>
+
+# ─── 3) Sunucu imzasını kısma ───────────────────────────────────────────────
+ServerSignature Off
+
+# ─── 4) Metin tabanlı yanıtları dinamik gzip ile gönder ────────────────────
+# Unity'nin Build/*.gz gövdeleri önceden sıkıştırılmıştır ve kendi alt klasör
+# kuralında `no-gzip` taşır; bu filtre onları ikinci kez sıkıştırmaz. Buradaki
+# liste yalnız HTML/CSS/JS/JSON/XML/SVG gibi güvenle sıkıştırılabilen MIME
+# türlerini kapsar. Görsel, ses, video ve Unity assetbundle dosyalarına dokunmaz.
+<IfModule mod_deflate.c>
+    AddOutputFilterByType DEFLATE \
+        text/html \
+        text/plain \
+        text/css \
+        text/javascript \
+        text/xml \
+        application/javascript \
+        application/x-javascript \
+        application/json \
+        application/manifest+json \
+        application/xml \
+        application/xhtml+xml \
+        application/rss+xml \
+        application/atom+xml \
+        application/wasm \
+        image/svg+xml
+</IfModule>

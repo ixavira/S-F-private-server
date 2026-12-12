@@ -1,0 +1,19 @@
+# ═══════════════════════════════════════════════════════════════════════════
+# tmp/ — WEB ERİŞİMİNE TAMAMEN KAPALI
+# ═══════════════════════════════════════════════════════════════════════════
+# NEDEN: Geçici çalışma dosyaları (şema dökümleri, üretilen HTML, ara çıktılar).
+# İçeriği tanım gereği ÖNGÖRÜLEMEZ — bir gün oraya hassas bir döküm düşerse
+# internetten okunabilir olmamalı. 2026-07-27'de dizin listesi HTTP 200 idi.
+#
+# ⚠️ Apache dışı sunucuya taşınırsa: nginx → location ^~ /tmp/ { deny all; }
+# ═══════════════════════════════════════════════════════════════════════════
+
+<IfModule mod_authz_core.c>
+    Require all denied
+</IfModule>
+<IfModule !mod_authz_core.c>
+    Order allow,deny
+    Deny from all
+</IfModule>
+
+Options -Indexes

@@ -1,0 +1,46 @@
+# ─────────────────────────────────────────────────────────────────────────────
+# Dil paketleri — HER İSTEKTE DOĞRULA  (2026-08-09)
+#
+# ★ SORUN: `sfgame_<dil>.bin` dosyalarının URL'i içerik değişse de AYNI kalıyor
+#   (sürüm klasörü `15.200` istemci sürümü, dil paketinin sürümü değil).
+#   Hiçbir Cache-Control başlığı gönderilmediği için tarayıcı buluşsal olarak
+#   önbelleğe alıyor ve metni günlerce yenilemiyor. `shadow_world_overview_description`
+#   düzeltildikten sonra oyunda ESKİ metnin görünmeye devam etmesinin sebebi buydu.
+#
+# ⚠️ `res/sfgame3/assets/.htaccess`'teki `immutable` uzun önbellek BURAYA UYMAZ:
+#    orada dosya yolu sürümle değişiyor, burada değişmiyor. Ters kural gerekiyor.
+#
+# `no-cache` = "önbellekte tut ama KULLANMADAN ÖNCE sunucuya sor". ETag/Last-Modified
+# zaten gönderiliyor → içerik değişmediyse 304 döner, indirme olmaz. Yani bant
+# genişliği maliyeti ~sıfır, ama düzeltilen metin oyuncuya AYNI GÜN ulaşır.
+# ─────────────────────────────────────────────────────────────────────────────
+
+<IfModule LiteSpeed>
+    # DirectAdmin/LiteSpeed'in statik dosya TTL'i alttaki HTTP basligini tekrar
+    # 31 gune cekiyordu. Bu klasorde URL kalici oldugu icin public/private cache
+    # kapatilir; ETag/Last-Modified ile ucuz 304 dogrulamasi devam eder.
+    CacheDisable public /
+    CacheDisable private /
+</IfModule>
+
+<IfModule mod_expires.c>
+    ExpiresActive On
+    ExpiresDefault "access plus 0 seconds"
+</IfModule>
+
+<IfModule mod_headers.c>
+    <FilesMatch "\.bin$">
+        Header unset Cache-Control
+        Header always unset Cache-Control
+        Header always set Cache-Control "no-cache, no-store, must-revalidate, max-age=0"
+        Header always set Expires "Thu, 01 Jan 1970 00:00:00 GMT"
+        Header always set Pragma "no-cache"
+    </FilesMatch>
+</IfModule>
+
+# Unity ham bayt bekliyor; sunucu .bin'i yanlış tiple göndermesin.
+<IfModule mod_mime.c>
+    <FilesMatch "\.bin$">
+        ForceType application/octet-stream
+    </FilesMatch>
+</IfModule>

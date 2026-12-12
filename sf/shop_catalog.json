@@ -1,0 +1,109 @@
+[
+    {
+        "_kural": "CLIENT KURALLARI (oyun-ici test): (1) content TEK entry, (2) amount <= 3000, (3) HER PAKETIN amount'u FARKLI olmali - ayni amount'lu paketler elenir/gizlenir, (4) bonus sinirsiz ve satin almada eklenir, (5) fiyat serbest.",
+        "_olcek": "FIYAT BAZLI ARTAN ORAN (2026-08-10): 1.99->5.000 (2.513/EUR) · 7.99->20.000 (2.503/EUR) · 14.99->50.000 (3.336/EUR) · 44.99->250.000 (5.557/EUR) · 99.99->1.000.000 (10.001/EUR). Buyuk paket daha fazla mantar/EUR verir.",
+        "_gorunum": "listede 1000 / satin almada 5.000",
+        "identifier": "sms_item_23",
+        "active": true,
+        "sort": 1,
+        "categoryIdentifier": "mushrooms",
+        "categorySort": 1,
+        "sku": "sms_item_23",
+        "content": [
+            {
+                "type": "mushrooms",
+                "amount": 1000,
+                "bonus": 4000
+            }
+        ],
+        "price": {
+            "amount": 199,
+            "currency": "EUR"
+        },
+        "image": "pkg/mushroom_package_1.jpg"
+    },
+    {
+        "_gorunum": "listede 1500 / satin almada 20.000",
+        "identifier": "sms_item_24",
+        "active": true,
+        "sort": 2,
+        "categoryIdentifier": "mushrooms",
+        "categorySort": 1,
+        "sku": "sms_item_24",
+        "content": [
+            {
+                "type": "mushrooms",
+                "amount": 1500,
+                "bonus": 18500
+            }
+        ],
+        "price": {
+            "amount": 799,
+            "currency": "EUR"
+        },
+        "image": "pkg/mushroom_package_2.jpg"
+    },
+    {
+        "_gorunum": "listede 2000 / satin almada 50.000",
+        "identifier": "sms_item_25",
+        "active": true,
+        "sort": 3,
+        "categoryIdentifier": "mushrooms",
+        "categorySort": 1,
+        "sku": "sms_item_25",
+        "content": [
+            {
+                "type": "mushrooms",
+                "amount": 2000,
+                "bonus": 48000
+            }
+        ],
+        "price": {
+            "amount": 1499,
+            "currency": "EUR"
+        },
+        "image": "pkg/mushroom_package_3.jpg"
+    },
+    {
+        "_gorunum": "listede 2500 / satin almada 250.000",
+        "identifier": "sms_item_26",
+        "active": true,
+        "sort": 4,
+        "categoryIdentifier": "mushrooms",
+        "categorySort": 1,
+        "sku": "sms_item_26",
+        "content": [
+            {
+                "type": "mushrooms",
+                "amount": 2500,
+                "bonus": 247500
+            }
+        ],
+        "price": {
+            "amount": 4499,
+            "currency": "EUR"
+        },
+        "image": "pkg/mushroom_package_4.jpg"
+    },
+    {
+        "_gorunum": "listede 3000 / satin almada 1.000.000",
+        "identifier": "sms_item_27",
+        "active": true,
+        "sort": 5,
+        "categoryIdentifier": "mushrooms",
+        "categorySort": 1,
+        "sku": "sms_item_27",
+        "content": [
+            {
+                "type": "mushrooms",
+                "amount": 3000,
+                "bonus": 997000
+            }
+        ],
+        "price": {
+            "amount": 9999,
+            "currency": "EUR"
+        },
+        "image": "pkg/mushroom_package_5.jpg"
+    }
+]

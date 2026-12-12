@@ -1,0 +1,63 @@
+# ═══════════════════════════════════════════════════════════════════════════
+# BUILD KLASORU — ONBELLEK POLITIKASI  (D-247)
+#
+# ★ NEDEN: olculdu, bu klasordeki dosyalar HIC `Cache-Control` tasimiyordu —
+#   yalniz `ETag`/`Last-Modified`. Yani oyuncunun tarayicisi her acilista
+#   **73,7 MB'lik wasm icin dogrulama turu** atiyordu. Govde 304 ile geri
+#   gelmese de gecikme ve onbellek baskisi altinda YENIDEN INDIRME riski vardi.
+#   Assetbundle'lar (`res/sfgame3/assets/.htaccess`) zaten immutable idi;
+#   en buyuk dosya disarida kalmisti.
+#
+# ★★ IKI SINIF DOSYA, IKI AYRI KURAL — karistirmak pahaliya gelir:
+#
+#   1. ICERIK HASH'LI (32 hane onek): `49512cba….wasm.gz` · `038158da….js.gz`
+#      · `bd3dadb1….data.gz`
+#      Adin KENDISI icerigin ozeti ⇒ icerik degisirse AD DEGISIR ⇒ yeni URL ⇒
+#      tarayici zorunlu olarak yeniden indirir. Bu yuzden bir yil `immutable`
+#      vermek GUVENLI ve dogru: "surum degisirse indir, degismezse hic indirme"
+#      davranisi tam olarak budur.
+#
+#   2. SABIT ADLI: `shakesandfidget.loader.js`
+#      ⛔ BUNA UZUN ONBELLEK VERILMEZ. Adi hic degismiyor; bir yil immutable
+#      dersek yukleyiciyi guncelledigimizde oyunculara ASLA ulasmaz ve
+#      "bende eski surum aciliyor" diye teshis edilemez bir hata cikar.
+#      Her acilista dogrulanir (304 ise 19 KB'lik govde inmez, maliyet yok).
+#
+# ★ GERCEK ON-SIKISTIRMA (2026-08-20): Bu dosyalar eskiden yalnizca `.gz`
+#   uzantisi tasiyor, icerikleri ise duz JS / ham WASM / ham UnityWebData idi.
+#   Sonuc: her acilista yaklasik 97 MB aktarim. Artik govdeler gercek gzip ve
+#   tarayicinin Unity'ye acilmis baytlari vermesi icin Content-Encoding zorunlu.
+#   MIME da uzantinin sonundaki `.gz` yerine asil icerik tipini bildirir.
+#
+# ⚠️ `.orig` yedegi (yamalanmamis wasm) kok `.htaccess` tarafindan ZATEN
+#    reddediliyor — burada tekrar edilmiyor.
+# ═══════════════════════════════════════════════════════════════════════════
+
+<IfModule mod_headers.c>
+	# Unity loader `.gz` URL'lerini gorunce on-sikistirilmis build bekler.
+	# `no-gzip` ikinci kez dinamik sikistirma uygulanmasini engeller.
+	<FilesMatch "^[0-9a-f]{32}\.(data|js|wasm)\.gz$">
+		Header set Content-Encoding "gzip"
+		SetEnv no-gzip 1
+	</FilesMatch>
+
+	<FilesMatch "^[0-9a-f]{32}\.js\.gz$">
+		Header set Content-Type "application/javascript"
+	</FilesMatch>
+	<FilesMatch "^[0-9a-f]{32}\.wasm\.gz$">
+		Header set Content-Type "application/wasm"
+	</FilesMatch>
+	<FilesMatch "^[0-9a-f]{32}\.data\.gz$">
+		Header set Content-Type "application/octet-stream"
+	</FilesMatch>
+
+	# 1) Icerik hash'li yapi dosyalari → bir yil, dogrulama yok
+	<FilesMatch "^[0-9a-f]{32}\.(data|js|wasm)\.gz$">
+		Header set Cache-Control "public, max-age=31536000, immutable"
+	</FilesMatch>
+
+	# 2) Sabit adli yukleyici → her zaman dogrula (bkz. yukaridaki gerekce)
+	<FilesMatch "^shakesandfidget\.loader\.js$">
+		Header set Cache-Control "no-cache, must-revalidate"
+	</FilesMatch>
+</IfModule>

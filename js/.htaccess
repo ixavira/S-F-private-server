@@ -1,0 +1,33 @@
+# ═══════════════════════════════════════════════════════════════════════════
+# js/.htaccess — ISTEMCI YAPILANDIRMA YOLLARI  (D-246)
+#
+# ★ NEDEN VAR: iki istemci yapilandirmayi `/js/` ALTINDAN istiyor, sunucuda ise
+#   dosya `/config1.php` (kokte). Olculdu (Apache erisim logu):
+#       web  : GET /js/config1.php?t=6A82FE07  → 404   (sonra /config1.php → 200)
+#       APK  : GET /js/config.json             → 404   (YEDEGI YOK)
+#   Web yedege dustugu icin calisiyordu; APK dusemiyor ⇒ HIC yapilandirma
+#   alamiyordu ⇒ paket katalogu gelmiyordu ⇒ **itemshop bombos**.
+#   Bu dosya iki yolu da kokteki `config1.php`ye baglar.
+#
+# ⚠️ NEDEN KOK `.htaccess` DEGIL: kokte `.htaccess` VAR (2026-07-27 guvenlik
+#    denetimi) ve kendi notunda **"burada yonlendirme/rewrite YOK"** diyor:
+#    "kok .htaccess'e karmasik kural koymak onlari sessizce bozabilir".
+#    O karara uyuluyor. Kurallar bu klasore sinirli — `/js/` disinda hicbir
+#    istegi goremezler. Canli sunucu LiteSpeed, .htaccess'i onuruyor.
+#
+# ⚠️ `Options -Indexes` kokte ZATEN var; buradaki tekrar bilerek — bu klasorun
+#    niyetini yerinde belgeliyor ve kok dosya bir gun sadelesirse korumasiz
+#    kalmiyor.
+#
+# ⚠️ SORGU DIZESI KENDILIGINDEN TASINIR: `?t=<hex>` onbellek kirici, hedefte
+#    sorgu yazmadigimiz icin Apache/LiteSpeed onu oldugu gibi ekler.
+# ═══════════════════════════════════════════════════════════════════════════
+
+# Klasor listelemesi kapali: burada gerceklestirilecek dosya yok.
+Options -Indexes
+
+<IfModule mod_rewrite.c>
+	RewriteEngine On
+	# APK  → /js/config.json      web → /js/config1.php
+	RewriteRule ^config(?:1\.php|\.json)$ /config1.php [L]
+</IfModule>

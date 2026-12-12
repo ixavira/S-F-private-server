@@ -1,0 +1,39 @@
+# ─────────────────────────────────────────────────────────────────────────────
+# Varlik paketi yol esleme  (N-7 · D-139)
+#
+# ★ SORUN: Android APK'si varlik paketlerini su yoldan istiyor
+#       /res/sfgame3/assets/sfprod15.200.956/Android/<paket>
+#   ama dosyalar diskte 27 sifirlik ekli klasorde duruyor
+#       /res/sfgame3/assets/sfprod15.200.956.000000000000000000000000000/Android/<paket>
+#   Bu ek, referans sunucudan gelen klasor adlandirmasi; web istemcisi onu
+#   kullaniyor. Klasoru YENIDEN ADLANDIRMIYORUZ — web tarafi calisiyor,
+#   bozmaya degmez. Bunun yerine kisa yol UZUN yola yonlendiriliyor.
+#
+# ⚠️ Yonlendirme SUNUCU ICI (internal rewrite): tarayiciya 301/302 donmez,
+#    ekstra tur olmaz. Unity'nin indirici kodu yonlendirme takip etmeyebilir,
+#    o yuzden dis yonlendirme RISKLI olurdu.
+# ─────────────────────────────────────────────────────────────────────────────
+
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+
+    # Zaten uzun adla gelen istekler AYNEN gecer (sonsuz dongu olmasin).
+    RewriteCond %{REQUEST_URI} !\.0{27}/
+    RewriteRule ^(sfprod[0-9.]+)/(.*)$ $1.000000000000000000000000000/$2 [L]
+</IfModule>
+
+# ⚠️ Varlik paketlerinin uzantisi YOK; sunucu onlari HTML sanip yanlis
+#    Content-Type gonderebilir. Unity ham bayt bekliyor.
+<IfModule mod_mime.c>
+    <FilesMatch "^[^.]+$">
+        ForceType application/octet-stream
+    </FilesMatch>
+</IfModule>
+
+# Paketler surum klasorunde sabittir (surum degisince yol da degisir) →
+# uzun onbellek guvenli ve her oyuncu icin bant genisligi tasarrufu.
+<IfModule mod_headers.c>
+    <FilesMatch "^[^.]+$">
+        Header set Cache-Control "public, max-age=31536000, immutable"
+    </FilesMatch>
+</IfModule>

@@ -1,0 +1,405 @@
+[2026-12-11 01:54:30] ERROR(2): Undefined variable $wmail_enable in C:\laragon\www\req.php:7071 | ip=::1 | req=0-0K36aS2567C735QENhW1k4XSrUayLm6kfh1tA7Q19EtDia-FTNttlu9vI7j5mV8xjuLeBAiBrDpPH2
+[2026-12-11 01:54:30] ERROR(2): Undefined variable $wmail_enable2 in C:\laragon\www\req.php:7075 | ip=::1 | req=0-0K36aS2567C735QENhW1k4XSrUayLm6kfh1tA7Q19EtDia-FTNttlu9vI7j5mV8xjuLeBAiBrDpPH2
+[2026-12-11 01:54:30] ERROR(2): Undefined variable $lvl in C:\laragon\www\req.php:7178 | ip=::1 | req=0-0K36aS2567C735QENhW1k4XSrUayLm6kfh1tA7Q19EtDia-FTNttlu9vI7j5mV8xjuLeBAiBrDpPH2
+[2026-12-11 02:15:16] ERROR(2): Undefined array key "q" in C:\laragon\www\req.php:8607 | ip=::1 | req=0-00000000000000VwOLMH5w8dOe30kMIiiXA7vR1hxg3-XW1p--9gr5HRvIdVGK_Kuqdw5r3NQsZImQ
+[2026-12-11 13:37:04] ERROR(2): Undefined array key -20 in C:\laragon\www\sf\pets.php:190 | ip=::1 | req=0-00000000000000F58WYRzDDuT7q5xPm7R1ZYr80arvpJpt29jfnqn1hl37-N3y_ISPAbB4P6MQigFg
+[2026-12-11 13:37:04] ERROR(2): Undefined array key -20 in C:\laragon\www\sf\pets.php:247 | ip=::1 | req=0-00000000000000F58WYRzDDuT7q5xPm7R1ZYr80arvpJpt29jfnqn1hl37-N3y_ISPAbB4P6MQigFg
+[2026-12-11 13:37:04] ERROR(2): Undefined variable $ps in C:\laragon\www\sf\pets.php:233 | ip=::1 | req=0-00000000000000F58WYRzDDuT7q5xPm7R1ZYr80arvpJpt29jfnqn1hl37-N3y_ISPAbB4P6MQigFg
+[2026-12-11 13:37:04] ERROR(2): Trying to access array offset on null in C:\laragon\www\sf\pets.php:233 | ip=::1 | req=0-00000000000000F58WYRzDDuT7q5xPm7R1ZYr80arvpJpt29jfnqn1hl37-N3y_ISPAbB4P6MQigFg
+[2026-12-11 13:37:04] ERROR(2): Undefined array key 1 in C:\laragon\www\sf\pets.php:233 | ip=::1 | req=0-00000000000000F58WYRzDDuT7q5xPm7R1ZYr80arvpJpt29jfnqn1hl37-N3y_ISPAbB4P6MQigFg
+[2026-12-11 13:37:04] ERROR(2): Undefined array key 2 in C:\laragon\www\sf\pets.php:233 | ip=::1 | req=0-00000000000000F58WYRzDDuT7q5xPm7R1ZYr80arvpJpt29jfnqn1hl37-N3y_ISPAbB4P6MQigFg
+[2026-12-11 13:37:04] ERROR(2): Undefined array key 3 in C:\laragon\www\sf\pets.php:233 | ip=::1 | req=0-00000000000000F58WYRzDDuT7q5xPm7R1ZYr80arvpJpt29jfnqn1hl37-N3y_ISPAbB4P6MQigFg
+[2026-12-11 13:37:04] ERROR(2): Undefined array key 4 in C:\laragon\www\sf\pets.php:233 | ip=::1 | req=0-00000000000000F58WYRzDDuT7q5xPm7R1ZYr80arvpJpt29jfnqn1hl37-N3y_ISPAbB4P6MQigFg
+[2026-12-11 13:37:04] ERROR(2): Undefined array key -19 in C:\laragon\www\sf\pets.php:190 | ip=::1 | req=0-00000000000000F58WYRzDDuT7q5xPm7R1ZYr80arvpJpt29jfnqn1hl37-N3y_ISPAbB4P6MQigFg
+[2026-12-11 13:37:04] ERROR(2): Undefined array key -19 in C:\laragon\www\sf\pets.php:247 | ip=::1 | req=0-00000000000000F58WYRzDDuT7q5xPm7R1ZYr80arvpJpt29jfnqn1hl37-N3y_ISPAbB4P6MQigFg
+[2026-12-11 13:37:04] ERROR(2): Undefined variable $ps in C:\laragon\www\sf\pets.php:233 | ip=::1 | req=0-00000000000000F58WYRzDDuT7q5xPm7R1ZYr80arvpJpt29jfnqn1hl37-N3y_ISPAbB4P6MQigFg
+[2026-12-11 13:37:04] ERROR(2): Trying to access array offset on null in C:\laragon\www\sf\pets.php:233 | ip=::1 | req=0-00000000000000F58WYRzDDuT7q5xPm7R1ZYr80arvpJpt29jfnqn1hl37-N3y_ISPAbB4P6MQigFg
+[2026-12-11 13:37:04] ERROR(2): Undefined array key 1 in C:\laragon\www\sf\pets.php:233 | ip=::1 | req=0-00000000000000F58WYRzDDuT7q5xPm7R1ZYr80arvpJpt29jfnqn1hl37-N3y_ISPAbB4P6MQigFg
+[2026-12-11 13:37:04] ERROR(2): Undefined array key 2 in C:\laragon\www\sf\pets.php:233 | ip=::1 | req=0-00000000000000F58WYRzDDuT7q5xPm7R1ZYr80arvpJpt29jfnqn1hl37-N3y_ISPAbB4P6MQigFg
+[2026-12-11 13:37:04] ERROR(2): Undefined array key 3 in C:\laragon\www\sf\pets.php:233 | ip=::1 | req=0-00000000000000F58WYRzDDuT7q5xPm7R1ZYr80arvpJpt29jfnqn1hl37-N3y_ISPAbB4P6MQigFg
+[2026-12-11 13:37:04] ERROR(2): Undefined array key 4 in C:\laragon\www\sf\pets.php:233 | ip=::1 | req=0-00000000000000F58WYRzDDuT7q5xPm7R1ZYr80arvpJpt29jfnqn1hl37-N3y_ISPAbB4P6MQigFg
+[2026-12-11 13:37:04] ERROR(2): Undefined array key -18 in C:\laragon\www\sf\pets.php:190 | ip=::1 | req=0-00000000000000F58WYRzDDuT7q5xPm7R1ZYr80arvpJpt29jfnqn1hl37-N3y_ISPAbB4P6MQigFg
+[2026-12-11 13:37:04] ERROR(2): Undefined array key -18 in C:\laragon\www\sf\pets.php:247 | ip=::1 | req=0-00000000000000F58WYRzDDuT7q5xPm7R1ZYr80arvpJpt29jfnqn1hl37-N3y_ISPAbB4P6MQigFg
+[2026-12-11 13:37:04] ERROR(2): Undefined variable $ps in C:\laragon\www\sf\pets.php:233 | ip=::1 | req=0-00000000000000F58WYRzDDuT7q5xPm7R1ZYr80arvpJpt29jfnqn1hl37-N3y_ISPAbB4P6MQigFg
+[2026-12-11 13:37:04] ERROR(2): Trying to access array offset on null in C:\laragon\www\sf\pets.php:233 | ip=::1 | req=0-00000000000000F58WYRzDDuT7q5xPm7R1ZYr80arvpJpt29jfnqn1hl37-N3y_ISPAbB4P6MQigFg
+[2026-12-11 13:37:04] ERROR(2): Undefined array key 1 in C:\laragon\www\sf\pets.php:233 | ip=::1 | req=0-00000000000000F58WYRzDDuT7q5xPm7R1ZYr80arvpJpt29jfnqn1hl37-N3y_ISPAbB4P6MQigFg
+[2026-12-11 13:37:04] ERROR(2): Undefined array key 2 in C:\laragon\www\sf\pets.php:233 | ip=::1 | req=0-00000000000000F58WYRzDDuT7q5xPm7R1ZYr80arvpJpt29jfnqn1hl37-N3y_ISPAbB4P6MQigFg
+[2026-12-11 13:37:04] ERROR(2): Undefined array key 3 in C:\laragon\www\sf\pets.php:233 | ip=::1 | req=0-00000000000000F58WYRzDDuT7q5xPm7R1ZYr80arvpJpt29jfnqn1hl37-N3y_ISPAbB4P6MQigFg
+[2026-12-11 13:37:04] ERROR(2): Undefined array key 4 in C:\laragon\www\sf\pets.php:233 | ip=::1 | req=0-00000000000000F58WYRzDDuT7q5xPm7R1ZYr80arvpJpt29jfnqn1hl37-N3y_ISPAbB4P6MQigFg
+[2026-12-11 13:37:04] ERROR(2): Undefined array key -17 in C:\laragon\www\sf\pets.php:190 | ip=::1 | req=0-00000000000000F58WYRzDDuT7q5xPm7R1ZYr80arvpJpt29jfnqn1hl37-N3y_ISPAbB4P6MQigFg
+[2026-12-11 13:37:04] ERROR(2): Undefined array key -17 in C:\laragon\www\sf\pets.php:247 | ip=::1 | req=0-00000000000000F58WYRzDDuT7q5xPm7R1ZYr80arvpJpt29jfnqn1hl37-N3y_ISPAbB4P6MQigFg
+[2026-12-11 13:37:04] ERROR(2): Undefined variable $ps in C:\laragon\www\sf\pets.php:233 | ip=::1 | req=0-00000000000000F58WYRzDDuT7q5xPm7R1ZYr80arvpJpt29jfnqn1hl37-N3y_ISPAbB4P6MQigFg
+[2026-12-11 13:37:04] ERROR(2): Trying to access array offset on null in C:\laragon\www\sf\pets.php:233 | ip=::1 | req=0-00000000000000F58WYRzDDuT7q5xPm7R1ZYr80arvpJpt29jfnqn1hl37-N3y_ISPAbB4P6MQigFg
+[2026-12-11 13:37:04] ERROR(2): Undefined array key 1 in C:\laragon\www\sf\pets.php:233 | ip=::1 | req=0-00000000000000F58WYRzDDuT7q5xPm7R1ZYr80arvpJpt29jfnqn1hl37-N3y_ISPAbB4P6MQigFg
+[2026-12-11 13:37:04] ERROR(2): Undefined array key 2 in C:\laragon\www\sf\pets.php:233 | ip=::1 | req=0-00000000000000F58WYRzDDuT7q5xPm7R1ZYr80arvpJpt29jfnqn1hl37-N3y_ISPAbB4P6MQigFg
+[2026-12-11 13:37:04] ERROR(2): Undefined array key 3 in C:\laragon\www\sf\pets.php:233 | ip=::1 | req=0-00000000000000F58WYRzDDuT7q5xPm7R1ZYr80arvpJpt29jfnqn1hl37-N3y_ISPAbB4P6MQigFg
+[2026-12-11 13:37:04] ERROR(2): Undefined array key 4 in C:\laragon\www\sf\pets.php:233 | ip=::1 | req=0-00000000000000F58WYRzDDuT7q5xPm7R1ZYr80arvpJpt29jfnqn1hl37-N3y_ISPAbB4P6MQigFg
+[2026-12-11 13:37:04] ERROR(2): Undefined array key -16 in C:\laragon\www\sf\pets.php:190 | ip=::1 | req=0-00000000000000F58WYRzDDuT7q5xPm7R1ZYr80arvpJpt29jfnqn1hl37-N3y_ISPAbB4P6MQigFg
+[2026-12-11 13:37:04] ERROR(2): Undefined array key -16 in C:\laragon\www\sf\pets.php:247 | ip=::1 | req=0-00000000000000F58WYRzDDuT7q5xPm7R1ZYr80arvpJpt29jfnqn1hl37-N3y_ISPAbB4P6MQigFg
+[2026-12-11 13:37:04] ERROR(2): Undefined variable $ps in C:\laragon\www\sf\pets.php:233 | ip=::1 | req=0-00000000000000F58WYRzDDuT7q5xPm7R1ZYr80arvpJpt29jfnqn1hl37-N3y_ISPAbB4P6MQigFg
+[2026-12-11 13:37:04] ERROR(2): Trying to access array offset on null in C:\laragon\www\sf\pets.php:233 | ip=::1 | req=0-00000000000000F58WYRzDDuT7q5xPm7R1ZYr80arvpJpt29jfnqn1hl37-N3y_ISPAbB4P6MQigFg
+[2026-12-11 13:37:04] ERROR(2): Undefined array key 1 in C:\laragon\www\sf\pets.php:233 | ip=::1 | req=0-00000000000000F58WYRzDDuT7q5xPm7R1ZYr80arvpJpt29jfnqn1hl37-N3y_ISPAbB4P6MQigFg
+[2026-12-11 13:37:04] ERROR(2): Undefined array key 2 in C:\laragon\www\sf\pets.php:233 | ip=::1 | req=0-00000000000000F58WYRzDDuT7q5xPm7R1ZYr80arvpJpt29jfnqn1hl37-N3y_ISPAbB4P6MQigFg
+[2026-12-11 13:37:04] ERROR(2): Undefined array key 3 in C:\laragon\www\sf\pets.php:233 | ip=::1 | req=0-00000000000000F58WYRzDDuT7q5xPm7R1ZYr80arvpJpt29jfnqn1hl37-N3y_ISPAbB4P6MQigFg
+[2026-12-11 13:37:04] ERROR(2): Undefined array key 4 in C:\laragon\www\sf\pets.php:233 | ip=::1 | req=0-00000000000000F58WYRzDDuT7q5xPm7R1ZYr80arvpJpt29jfnqn1hl37-N3y_ISPAbB4P6MQigFg
+[2026-12-11 13:37:04] ERROR(2): Undefined array key -15 in C:\laragon\www\sf\pets.php:190 | ip=::1 | req=0-00000000000000F58WYRzDDuT7q5xPm7R1ZYr80arvpJpt29jfnqn1hl37-N3y_ISPAbB4P6MQigFg
+[2026-12-11 13:37:04] ERROR(2): Undefined array key -15 in C:\laragon\www\sf\pets.php:247 | ip=::1 | req=0-00000000000000F58WYRzDDuT7q5xPm7R1ZYr80arvpJpt29jfnqn1hl37-N3y_ISPAbB4P6MQigFg
+[2026-12-11 13:37:04] ERROR(2): Undefined variable $ps in C:\laragon\www\sf\pets.php:233 | ip=::1 | req=0-00000000000000F58WYRzDDuT7q5xPm7R1ZYr80arvpJpt29jfnqn1hl37-N3y_ISPAbB4P6MQigFg
+[2026-12-11 13:37:04] ERROR(2): Trying to access array offset on null in C:\laragon\www\sf\pets.php:233 | ip=::1 | req=0-00000000000000F58WYRzDDuT7q5xPm7R1ZYr80arvpJpt29jfnqn1hl37-N3y_ISPAbB4P6MQigFg
+[2026-12-11 13:37:04] ERROR(2): Undefined array key 1 in C:\laragon\www\sf\pets.php:233 | ip=::1 | req=0-00000000000000F58WYRzDDuT7q5xPm7R1ZYr80arvpJpt29jfnqn1hl37-N3y_ISPAbB4P6MQigFg
+[2026-12-11 13:37:04] ERROR(2): Undefined array key 2 in C:\laragon\www\sf\pets.php:233 | ip=::1 | req=0-00000000000000F58WYRzDDuT7q5xPm7R1ZYr80arvpJpt29jfnqn1hl37-N3y_ISPAbB4P6MQigFg
+[2026-12-11 13:37:04] ERROR(2): Undefined array key 3 in C:\laragon\www\sf\pets.php:233 | ip=::1 | req=0-00000000000000F58WYRzDDuT7q5xPm7R1ZYr80arvpJpt29jfnqn1hl37-N3y_ISPAbB4P6MQigFg
+[2026-12-11 13:37:04] ERROR(2): Undefined array key 4 in C:\laragon\www\sf\pets.php:233 | ip=::1 | req=0-00000000000000F58WYRzDDuT7q5xPm7R1ZYr80arvpJpt29jfnqn1hl37-N3y_ISPAbB4P6MQigFg
+[2026-12-11 13:37:04] ERROR(2): Undefined array key -14 in C:\laragon\www\sf\pets.php:190 | ip=::1 | req=0-00000000000000F58WYRzDDuT7q5xPm7R1ZYr80arvpJpt29jfnqn1hl37-N3y_ISPAbB4P6MQigFg
+[2026-12-11 13:37:04] ERROR(2): Undefined array key -14 in C:\laragon\www\sf\pets.php:247 | ip=::1 | req=0-00000000000000F58WYRzDDuT7q5xPm7R1ZYr80arvpJpt29jfnqn1hl37-N3y_ISPAbB4P6MQigFg
+[2026-12-11 13:37:04] ERROR(2): Undefined variable $ps in C:\laragon\www\sf\pets.php:233 | ip=::1 | req=0-00000000000000F58WYRzDDuT7q5xPm7R1ZYr80arvpJpt29jfnqn1hl37-N3y_ISPAbB4P6MQigFg
+[2026-12-11 13:37:04] ERROR(2): Trying to access array offset on null in C:\laragon\www\sf\pets.php:233 | ip=::1 | req=0-00000000000000F58WYRzDDuT7q5xPm7R1ZYr80arvpJpt29jfnqn1hl37-N3y_ISPAbB4P6MQigFg
+[2026-12-11 13:37:04] ERROR(2): Undefined array key 1 in C:\laragon\www\sf\pets.php:233 | ip=::1 | req=0-00000000000000F58WYRzDDuT7q5xPm7R1ZYr80arvpJpt29jfnqn1hl37-N3y_ISPAbB4P6MQigFg
+[2026-12-11 13:37:04] ERROR(2): Undefined array key 2 in C:\laragon\www\sf\pets.php:233 | ip=::1 | req=0-00000000000000F58WYRzDDuT7q5xPm7R1ZYr80arvpJpt29jfnqn1hl37-N3y_ISPAbB4P6MQigFg
+[2026-12-11 13:37:04] ERROR(2): Undefined array key 3 in C:\laragon\www\sf\pets.php:233 | ip=::1 | req=0-00000000000000F58WYRzDDuT7q5xPm7R1ZYr80arvpJpt29jfnqn1hl37-N3y_ISPAbB4P6MQigFg
+[2026-12-11 13:37:04] ERROR(2): Undefined array key 4 in C:\laragon\www\sf\pets.php:233 | ip=::1 | req=0-00000000000000F58WYRzDDuT7q5xPm7R1ZYr80arvpJpt29jfnqn1hl37-N3y_ISPAbB4P6MQigFg
+[2026-12-11 13:37:04] ERROR(2): Undefined array key -13 in C:\laragon\www\sf\pets.php:190 | ip=::1 | req=0-00000000000000F58WYRzDDuT7q5xPm7R1ZYr80arvpJpt29jfnqn1hl37-N3y_ISPAbB4P6MQigFg
+[2026-12-11 13:37:04] ERROR(2): Undefined array key -13 in C:\laragon\www\sf\pets.php:247 | ip=::1 | req=0-00000000000000F58WYRzDDuT7q5xPm7R1ZYr80arvpJpt29jfnqn1hl37-N3y_ISPAbB4P6MQigFg
+[2026-12-11 13:37:04] ERROR(2): Undefined variable $ps in C:\laragon\www\sf\pets.php:233 | ip=::1 | req=0-00000000000000F58WYRzDDuT7q5xPm7R1ZYr80arvpJpt29jfnqn1hl37-N3y_ISPAbB4P6MQigFg
+[2026-12-11 13:37:04] ERROR(2): Trying to access array offset on null in C:\laragon\www\sf\pets.php:233 | ip=::1 | req=0-00000000000000F58WYRzDDuT7q5xPm7R1ZYr80arvpJpt29jfnqn1hl37-N3y_ISPAbB4P6MQigFg
+[2026-12-11 13:37:04] ERROR(2): Undefined array key 1 in C:\laragon\www\sf\pets.php:233 | ip=::1 | req=0-00000000000000F58WYRzDDuT7q5xPm7R1ZYr80arvpJpt29jfnqn1hl37-N3y_ISPAbB4P6MQigFg
+[2026-12-11 13:37:04] ERROR(2): Undefined array key 2 in C:\laragon\www\sf\pets.php:233 | ip=::1 | req=0-00000000000000F58WYRzDDuT7q5xPm7R1ZYr80arvpJpt29jfnqn1hl37-N3y_ISPAbB4P6MQigFg
+[2026-12-11 13:37:04] ERROR(2): Undefined array key 3 in C:\laragon\www\sf\pets.php:233 | ip=::1 | req=0-00000000000000F58WYRzDDuT7q5xPm7R1ZYr80arvpJpt29jfnqn1hl37-N3y_ISPAbB4P6MQigFg
+[2026-12-11 13:37:04] ERROR(2): Undefined array key 4 in C:\laragon\www\sf\pets.php:233 | ip=::1 | req=0-00000000000000F58WYRzDDuT7q5xPm7R1ZYr80arvpJpt29jfnqn1hl37-N3y_ISPAbB4P6MQigFg
+[2026-12-11 13:37:04] ERROR(2): Undefined array key -12 in C:\laragon\www\sf\pets.php:190 | ip=::1 | req=0-00000000000000F58WYRzDDuT7q5xPm7R1ZYr80arvpJpt29jfnqn1hl37-N3y_ISPAbB4P6MQigFg
+[2026-12-11 13:37:04] ERROR(2): Undefined array key -12 in C:\laragon\www\sf\pets.php:247 | ip=::1 | req=0-00000000000000F58WYRzDDuT7q5xPm7R1ZYr80arvpJpt29jfnqn1hl37-N3y_ISPAbB4P6MQigFg
+[2026-12-11 13:37:04] ERROR(2): Undefined variable $ps in C:\laragon\www\sf\pets.php:233 | ip=::1 | req=0-00000000000000F58WYRzDDuT7q5xPm7R1ZYr80arvpJpt29jfnqn1hl37-N3y_ISPAbB4P6MQigFg
+[2026-12-11 13:37:04] ERROR(2): Trying to access array offset on null in C:\laragon\www\sf\pets.php:233 | ip=::1 | req=0-00000000000000F58WYRzDDuT7q5xPm7R1ZYr80arvpJpt29jfnqn1hl37-N3y_ISPAbB4P6MQigFg
+[2026-12-11 13:37:04] ERROR(2): Undefined array key 1 in C:\laragon\www\sf\pets.php:233 | ip=::1 | req=0-00000000000000F58WYRzDDuT7q5xPm7R1ZYr80arvpJpt29jfnqn1hl37-N3y_ISPAbB4P6MQigFg
+[2026-12-11 13:37:04] ERROR(2): Undefined array key 2 in C:\laragon\www\sf\pets.php:233 | ip=::1 | req=0-00000000000000F58WYRzDDuT7q5xPm7R1ZYr80arvpJpt29jfnqn1hl37-N3y_ISPAbB4P6MQigFg
+[2026-12-11 13:37:04] ERROR(2): Undefined array key 3 in C:\laragon\www\sf\pets.php:233 | ip=::1 | req=0-00000000000000F58WYRzDDuT7q5xPm7R1ZYr80arvpJpt29jfnqn1hl37-N3y_ISPAbB4P6MQigFg
+[2026-12-11 13:37:04] ERROR(2): Undefined array key 4 in C:\laragon\www\sf\pets.php:233 | ip=::1 | req=0-00000000000000F58WYRzDDuT7q5xPm7R1ZYr80arvpJpt29jfnqn1hl37-N3y_ISPAbB4P6MQigFg
+[2026-12-11 13:37:04] ERROR(2): Undefined array key -11 in C:\laragon\www\sf\pets.php:190 | ip=::1 | req=0-00000000000000F58WYRzDDuT7q5xPm7R1ZYr80arvpJpt29jfnqn1hl37-N3y_ISPAbB4P6MQigFg
+[2026-12-11 13:37:04] ERROR(2): Undefined array key -11 in C:\laragon\www\sf\pets.php:247 | ip=::1 | req=0-00000000000000F58WYRzDDuT7q5xPm7R1ZYr80arvpJpt29jfnqn1hl37-N3y_ISPAbB4P6MQigFg
+[2026-12-11 13:37:04] ERROR(2): Undefined variable $ps in C:\laragon\www\sf\pets.php:233 | ip=::1 | req=0-00000000000000F58WYRzDDuT7q5xPm7R1ZYr80arvpJpt29jfnqn1hl37-N3y_ISPAbB4P6MQigFg
+[2026-12-11 13:37:04] ERROR(2): Trying to access array offset on null in C:\laragon\www\sf\pets.php:233 | ip=::1 | req=0-00000000000000F58WYRzDDuT7q5xPm7R1ZYr80arvpJpt29jfnqn1hl37-N3y_ISPAbB4P6MQigFg
+[2026-12-11 13:37:04] ERROR(2): Undefined array key 1 in C:\laragon\www\sf\pets.php:233 | ip=::1 | req=0-00000000000000F58WYRzDDuT7q5xPm7R1ZYr80arvpJpt29jfnqn1hl37-N3y_ISPAbB4P6MQigFg
+[2026-12-11 13:37:04] ERROR(2): Undefined array key 2 in C:\laragon\www\sf\pets.php:233 | ip=::1 | req=0-00000000000000F58WYRzDDuT7q5xPm7R1ZYr80arvpJpt29jfnqn1hl37-N3y_ISPAbB4P6MQigFg
+[2026-12-11 13:37:04] ERROR(2): Undefined array key 3 in C:\laragon\www\sf\pets.php:233 | ip=::1 | req=0-00000000000000F58WYRzDDuT7q5xPm7R1ZYr80arvpJpt29jfnqn1hl37-N3y_ISPAbB4P6MQigFg
+[2026-12-11 13:37:04] ERROR(2): Undefined array key 4 in C:\laragon\www\sf\pets.php:233 | ip=::1 | req=0-00000000000000F58WYRzDDuT7q5xPm7R1ZYr80arvpJpt29jfnqn1hl37-N3y_ISPAbB4P6MQigFg
+[2026-12-11 13:37:04] ERROR(2): Undefined array key -10 in C:\laragon\www\sf\pets.php:190 | ip=::1 | req=0-00000000000000F58WYRzDDuT7q5xPm7R1ZYr80arvpJpt29jfnqn1hl37-N3y_ISPAbB4P6MQigFg
+[2026-12-11 13:37:04] ERROR(2): Undefined array key -10 in C:\laragon\www\sf\pets.php:247 | ip=::1 | req=0-00000000000000F58WYRzDDuT7q5xPm7R1ZYr80arvpJpt29jfnqn1hl37-N3y_ISPAbB4P6MQigFg
+[2026-12-11 13:37:04] ERROR(2): Undefined variable $ps in C:\laragon\www\sf\pets.php:233 | ip=::1 | req=0-00000000000000F58WYRzDDuT7q5xPm7R1ZYr80arvpJpt29jfnqn1hl37-N3y_ISPAbB4P6MQigFg
+[2026-12-11 13:37:04] ERROR(2): Trying to access array offset on null in C:\laragon\www\sf\pets.php:233 | ip=::1 | req=0-00000000000000F58WYRzDDuT7q5xPm7R1ZYr80arvpJpt29jfnqn1hl37-N3y_ISPAbB4P6MQigFg
+[2026-12-11 13:37:04] ERROR(2): Undefined array key 1 in C:\laragon\www\sf\pets.php:233 | ip=::1 | req=0-00000000000000F58WYRzDDuT7q5xPm7R1ZYr80arvpJpt29jfnqn1hl37-N3y_ISPAbB4P6MQigFg
+[2026-12-11 13:37:04] ERROR(2): Undefined array key 2 in C:\laragon\www\sf\pets.php:233 | ip=::1 | req=0-00000000000000F58WYRzDDuT7q5xPm7R1ZYr80arvpJpt29jfnqn1hl37-N3y_ISPAbB4P6MQigFg
+[2026-12-11 13:37:04] ERROR(2): Undefined array key 3 in C:\laragon\www\sf\pets.php:233 | ip=::1 | req=0-00000000000000F58WYRzDDuT7q5xPm7R1ZYr80arvpJpt29jfnqn1hl37-N3y_ISPAbB4P6MQigFg
+[2026-12-11 13:37:04] ERROR(2): Undefined array key 4 in C:\laragon\www\sf\pets.php:233 | ip=::1 | req=0-00000000000000F58WYRzDDuT7q5xPm7R1ZYr80arvpJpt29jfnqn1hl37-N3y_ISPAbB4P6MQigFg
+[2026-12-11 13:37:04] ERROR(2): Undefined array key -9 in C:\laragon\www\sf\pets.php:190 | ip=::1 | req=0-00000000000000F58WYRzDDuT7q5xPm7R1ZYr80arvpJpt29jfnqn1hl37-N3y_ISPAbB4P6MQigFg
+[2026-12-11 13:37:04] ERROR(2): Undefined array key -9 in C:\laragon\www\sf\pets.php:247 | ip=::1 | req=0-00000000000000F58WYRzDDuT7q5xPm7R1ZYr80arvpJpt29jfnqn1hl37-N3y_ISPAbB4P6MQigFg
+[2026-12-11 13:37:04] ERROR(2): Undefined variable $ps in C:\laragon\www\sf\pets.php:233 | ip=::1 | req=0-00000000000000F58WYRzDDuT7q5xPm7R1ZYr80arvpJpt29jfnqn1hl37-N3y_ISPAbB4P6MQigFg
+[2026-12-11 13:37:04] ERROR(2): Trying to access array offset on null in C:\laragon\www\sf\pets.php:233 | ip=::1 | req=0-00000000000000F58WYRzDDuT7q5xPm7R1ZYr80arvpJpt29jfnqn1hl37-N3y_ISPAbB4P6MQigFg
+[2026-12-11 13:37:04] ERROR(2): Undefined array key 1 in C:\laragon\www\sf\pets.php:233 | ip=::1 | req=0-00000000000000F58WYRzDDuT7q5xPm7R1ZYr80arvpJpt29jfnqn1hl37-N3y_ISPAbB4P6MQigFg
+[2026-12-11 13:37:04] ERROR(2): Undefined array key 2 in C:\laragon\www\sf\pets.php:233 | ip=::1 | req=0-00000000000000F58WYRzDDuT7q5xPm7R1ZYr80arvpJpt29jfnqn1hl37-N3y_ISPAbB4P6MQigFg
+[2026-12-11 13:37:04] ERROR(2): Undefined array key 3 in C:\laragon\www\sf\pets.php:233 | ip=::1 | req=0-00000000000000F58WYRzDDuT7q5xPm7R1ZYr80arvpJpt29jfnqn1hl37-N3y_ISPAbB4P6MQigFg
+[2026-12-11 13:37:04] ERROR(2): Undefined array key 4 in C:\laragon\www\sf\pets.php:233 | ip=::1 | req=0-00000000000000F58WYRzDDuT7q5xPm7R1ZYr80arvpJpt29jfnqn1hl37-N3y_ISPAbB4P6MQigFg
+[2026-12-11 13:37:04] ERROR(2): Undefined array key -8 in C:\laragon\www\sf\pets.php:190 | ip=::1 | req=0-00000000000000F58WYRzDDuT7q5xPm7R1ZYr80arvpJpt29jfnqn1hl37-N3y_ISPAbB4P6MQigFg
+[2026-12-11 13:37:04] ERROR(2): Undefined array key -8 in C:\laragon\www\sf\pets.php:247 | ip=::1 | req=0-00000000000000F58WYRzDDuT7q5xPm7R1ZYr80arvpJpt29jfnqn1hl37-N3y_ISPAbB4P6MQigFg
+[2026-12-11 13:37:04] ERROR(2): Undefined variable $ps in C:\laragon\www\sf\pets.php:233 | ip=::1 | req=0-00000000000000F58WYRzDDuT7q5xPm7R1ZYr80arvpJpt29jfnqn1hl37-N3y_ISPAbB4P6MQigFg
+[2026-12-11 13:37:04] ERROR(2): Trying to access array offset on null in C:\laragon\www\sf\pets.php:233 | ip=::1 | req=0-00000000000000F58WYRzDDuT7q5xPm7R1ZYr80arvpJpt29jfnqn1hl37-N3y_ISPAbB4P6MQigFg
+[2026-12-11 13:37:04] ERROR(2): Undefined array key 1 in C:\laragon\www\sf\pets.php:233 | ip=::1 | req=0-00000000000000F58WYRzDDuT7q5xPm7R1ZYr80arvpJpt29jfnqn1hl37-N3y_ISPAbB4P6MQigFg
+[2026-12-11 13:37:04] ERROR(2): Undefined array key 2 in C:\laragon\www\sf\pets.php:233 | ip=::1 | req=0-00000000000000F58WYRzDDuT7q5xPm7R1ZYr80arvpJpt29jfnqn1hl37-N3y_ISPAbB4P6MQigFg
+[2026-12-11 13:37:04] ERROR(2): Undefined array key 3 in C:\laragon\www\sf\pets.php:233 | ip=::1 | req=0-00000000000000F58WYRzDDuT7q5xPm7R1ZYr80arvpJpt29jfnqn1hl37-N3y_ISPAbB4P6MQigFg
+[2026-12-11 13:37:04] ERROR(2): Undefined array key 4 in C:\laragon\www\sf\pets.php:233 | ip=::1 | req=0-00000000000000F58WYRzDDuT7q5xPm7R1ZYr80arvpJpt29jfnqn1hl37-N3y_ISPAbB4P6MQigFg
+[2026-12-11 13:37:04] ERROR(2): Undefined array key -7 in C:\laragon\www\sf\pets.php:190 | ip=::1 | req=0-00000000000000F58WYRzDDuT7q5xPm7R1ZYr80arvpJpt29jfnqn1hl37-N3y_ISPAbB4P6MQigFg
+[2026-12-11 13:37:04] ERROR(2): Undefined array key -7 in C:\laragon\www\sf\pets.php:247 | ip=::1 | req=0-00000000000000F58WYRzDDuT7q5xPm7R1ZYr80arvpJpt29jfnqn1hl37-N3y_ISPAbB4P6MQigFg
+[2026-12-11 13:37:04] ERROR(2): Undefined variable $ps in C:\laragon\www\sf\pets.php:233 | ip=::1 | req=0-00000000000000F58WYRzDDuT7q5xPm7R1ZYr80arvpJpt29jfnqn1hl37-N3y_ISPAbB4P6MQigFg
+[2026-12-11 13:37:04] ERROR(2): Trying to access array offset on null in C:\laragon\www\sf\pets.php:233 | ip=::1 | req=0-00000000000000F58WYRzDDuT7q5xPm7R1ZYr80arvpJpt29jfnqn1hl37-N3y_ISPAbB4P6MQigFg
+[2026-12-11 13:37:04] ERROR(2): Undefined array key 1 in C:\laragon\www\sf\pets.php:233 | ip=::1 | req=0-00000000000000F58WYRzDDuT7q5xPm7R1ZYr80arvpJpt29jfnqn1hl37-N3y_ISPAbB4P6MQigFg
+[2026-12-11 13:37:04] ERROR(2): Undefined array key 2 in C:\laragon\www\sf\pets.php:233 | ip=::1 | req=0-00000000000000F58WYRzDDuT7q5xPm7R1ZYr80arvpJpt29jfnqn1hl37-N3y_ISPAbB4P6MQigFg
+[2026-12-11 13:37:04] ERROR(2): Undefined array key 3 in C:\laragon\www\sf\pets.php:233 | ip=::1 | req=0-00000000000000F58WYRzDDuT7q5xPm7R1ZYr80arvpJpt29jfnqn1hl37-N3y_ISPAbB4P6MQigFg
+[2026-12-11 13:37:04] ERROR(2): Undefined array key 4 in C:\laragon\www\sf\pets.php:233 | ip=::1 | req=0-00000000000000F58WYRzDDuT7q5xPm7R1ZYr80arvpJpt29jfnqn1hl37-N3y_ISPAbB4P6MQigFg
+[2026-12-11 13:37:04] ERROR(2): Undefined array key -6 in C:\laragon\www\sf\pets.php:190 | ip=::1 | req=0-00000000000000F58WYRzDDuT7q5xPm7R1ZYr80arvpJpt29jfnqn1hl37-N3y_ISPAbB4P6MQigFg
+[2026-12-11 13:37:04] ERROR(2): Undefined array key -6 in C:\laragon\www\sf\pets.php:247 | ip=::1 | req=0-00000000000000F58WYRzDDuT7q5xPm7R1ZYr80arvpJpt29jfnqn1hl37-N3y_ISPAbB4P6MQigFg
+[2026-12-11 13:37:04] ERROR(2): Undefined variable $ps in C:\laragon\www\sf\pets.php:233 | ip=::1 | req=0-00000000000000F58WYRzDDuT7q5xPm7R1ZYr80arvpJpt29jfnqn1hl37-N3y_ISPAbB4P6MQigFg
+[2026-12-11 13:37:04] ERROR(2): Trying to access array offset on null in C:\laragon\www\sf\pets.php:233 | ip=::1 | req=0-00000000000000F58WYRzDDuT7q5xPm7R1ZYr80arvpJpt29jfnqn1hl37-N3y_ISPAbB4P6MQigFg
+[2026-12-11 13:37:04] ERROR(2): Undefined array key 1 in C:\laragon\www\sf\pets.php:233 | ip=::1 | req=0-00000000000000F58WYRzDDuT7q5xPm7R1ZYr80arvpJpt29jfnqn1hl37-N3y_ISPAbB4P6MQigFg
+[2026-12-11 13:37:04] ERROR(2): Undefined array key 2 in C:\laragon\www\sf\pets.php:233 | ip=::1 | req=0-00000000000000F58WYRzDDuT7q5xPm7R1ZYr80arvpJpt29jfnqn1hl37-N3y_ISPAbB4P6MQigFg
+[2026-12-11 13:37:04] ERROR(2): Undefined array key 3 in C:\laragon\www\sf\pets.php:233 | ip=::1 | req=0-00000000000000F58WYRzDDuT7q5xPm7R1ZYr80arvpJpt29jfnqn1hl37-N3y_ISPAbB4P6MQigFg
+[2026-12-11 13:37:04] ERROR(2): Undefined array key 4 in C:\laragon\www\sf\pets.php:233 | ip=::1 | req=0-00000000000000F58WYRzDDuT7q5xPm7R1ZYr80arvpJpt29jfnqn1hl37-N3y_ISPAbB4P6MQigFg
+[2026-12-11 13:37:04] ERROR(2): Undefined array key -5 in C:\laragon\www\sf\pets.php:190 | ip=::1 | req=0-00000000000000F58WYRzDDuT7q5xPm7R1ZYr80arvpJpt29jfnqn1hl37-N3y_ISPAbB4P6MQigFg
+[2026-12-11 13:37:04] ERROR(2): Undefined array key -5 in C:\laragon\www\sf\pets.php:247 | ip=::1 | req=0-00000000000000F58WYRzDDuT7q5xPm7R1ZYr80arvpJpt29jfnqn1hl37-N3y_ISPAbB4P6MQigFg
+[2026-12-11 13:37:04] ERROR(2): Undefined variable $ps in C:\laragon\www\sf\pets.php:233 | ip=::1 | req=0-00000000000000F58WYRzDDuT7q5xPm7R1ZYr80arvpJpt29jfnqn1hl37-N3y_ISPAbB4P6MQigFg
+[2026-12-11 13:37:04] ERROR(2): Trying to access array offset on null in C:\laragon\www\sf\pets.php:233 | ip=::1 | req=0-00000000000000F58WYRzDDuT7q5xPm7R1ZYr80arvpJpt29jfnqn1hl37-N3y_ISPAbB4P6MQigFg
+[2026-12-11 13:37:04] ERROR(2): Undefined array key 1 in C:\laragon\www\sf\pets.php:233 | ip=::1 | req=0-00000000000000F58WYRzDDuT7q5xPm7R1ZYr80arvpJpt29jfnqn1hl37-N3y_ISPAbB4P6MQigFg
+[2026-12-11 13:37:04] ERROR(2): Undefined array key 2 in C:\laragon\www\sf\pets.php:233 | ip=::1 | req=0-00000000000000F58WYRzDDuT7q5xPm7R1ZYr80arvpJpt29jfnqn1hl37-N3y_ISPAbB4P6MQigFg
+[2026-12-11 13:37:04] ERROR(2): Undefined array key 3 in C:\laragon\www\sf\pets.php:233 | ip=::1 | req=0-00000000000000F58WYRzDDuT7q5xPm7R1ZYr80arvpJpt29jfnqn1hl37-N3y_ISPAbB4P6MQigFg
+[2026-12-11 13:37:04] ERROR(2): Undefined array key 4 in C:\laragon\www\sf\pets.php:233 | ip=::1 | req=0-00000000000000F58WYRzDDuT7q5xPm7R1ZYr80arvpJpt29jfnqn1hl37-N3y_ISPAbB4P6MQigFg
+[2026-12-11 13:37:04] ERROR(2): Undefined array key -4 in C:\laragon\www\sf\pets.php:190 | ip=::1 | req=0-00000000000000F58WYRzDDuT7q5xPm7R1ZYr80arvpJpt29jfnqn1hl37-N3y_ISPAbB4P6MQigFg
+[2026-12-11 13:37:04] ERROR(2): Undefined array key -4 in C:\laragon\www\sf\pets.php:247 | ip=::1 | req=0-00000000000000F58WYRzDDuT7q5xPm7R1ZYr80arvpJpt29jfnqn1hl37-N3y_ISPAbB4P6MQigFg
+[2026-12-11 13:37:04] ERROR(2): Undefined variable $ps in C:\laragon\www\sf\pets.php:233 | ip=::1 | req=0-00000000000000F58WYRzDDuT7q5xPm7R1ZYr80arvpJpt29jfnqn1hl37-N3y_ISPAbB4P6MQigFg
+[2026-12-11 13:37:04] ERROR(2): Trying to access array offset on null in C:\laragon\www\sf\pets.php:233 | ip=::1 | req=0-00000000000000F58WYRzDDuT7q5xPm7R1ZYr80arvpJpt29jfnqn1hl37-N3y_ISPAbB4P6MQigFg
+[2026-12-11 13:37:04] ERROR(2): Undefined array key 1 in C:\laragon\www\sf\pets.php:233 | ip=::1 | req=0-00000000000000F58WYRzDDuT7q5xPm7R1ZYr80arvpJpt29jfnqn1hl37-N3y_ISPAbB4P6MQigFg
+[2026-12-11 13:37:04] ERROR(2): Undefined array key 2 in C:\laragon\www\sf\pets.php:233 | ip=::1 | req=0-00000000000000F58WYRzDDuT7q5xPm7R1ZYr80arvpJpt29jfnqn1hl37-N3y_ISPAbB4P6MQigFg
+[2026-12-11 13:37:04] ERROR(2): Undefined array key 3 in C:\laragon\www\sf\pets.php:233 | ip=::1 | req=0-00000000000000F58WYRzDDuT7q5xPm7R1ZYr80arvpJpt29jfnqn1hl37-N3y_ISPAbB4P6MQigFg
+[2026-12-11 13:37:04] ERROR(2): Undefined array key 4 in C:\laragon\www\sf\pets.php:233 | ip=::1 | req=0-00000000000000F58WYRzDDuT7q5xPm7R1ZYr80arvpJpt29jfnqn1hl37-N3y_ISPAbB4P6MQigFg
+[2026-12-11 13:37:04] ERROR(2): Undefined array key -3 in C:\laragon\www\sf\pets.php:190 | ip=::1 | req=0-00000000000000F58WYRzDDuT7q5xPm7R1ZYr80arvpJpt29jfnqn1hl37-N3y_ISPAbB4P6MQigFg
+[2026-12-11 13:37:04] ERROR(2): Undefined array key -3 in C:\laragon\www\sf\pets.php:247 | ip=::1 | req=0-00000000000000F58WYRzDDuT7q5xPm7R1ZYr80arvpJpt29jfnqn1hl37-N3y_ISPAbB4P6MQigFg
+[2026-12-11 13:37:04] ERROR(2): Undefined variable $ps in C:\laragon\www\sf\pets.php:233 | ip=::1 | req=0-00000000000000F58WYRzDDuT7q5xPm7R1ZYr80arvpJpt29jfnqn1hl37-N3y_ISPAbB4P6MQigFg
+[2026-12-11 13:37:04] ERROR(2): Trying to access array offset on null in C:\laragon\www\sf\pets.php:233 | ip=::1 | req=0-00000000000000F58WYRzDDuT7q5xPm7R1ZYr80arvpJpt29jfnqn1hl37-N3y_ISPAbB4P6MQigFg
+[2026-12-11 13:37:04] ERROR(2): Undefined array key 1 in C:\laragon\www\sf\pets.php:233 | ip=::1 | req=0-00000000000000F58WYRzDDuT7q5xPm7R1ZYr80arvpJpt29jfnqn1hl37-N3y_ISPAbB4P6MQigFg
+[2026-12-11 13:37:04] ERROR(2): Undefined array key 2 in C:\laragon\www\sf\pets.php:233 | ip=::1 | req=0-00000000000000F58WYRzDDuT7q5xPm7R1ZYr80arvpJpt29jfnqn1hl37-N3y_ISPAbB4P6MQigFg
+[2026-12-11 13:37:04] ERROR(2): Undefined array key 3 in C:\laragon\www\sf\pets.php:233 | ip=::1 | req=0-00000000000000F58WYRzDDuT7q5xPm7R1ZYr80arvpJpt29jfnqn1hl37-N3y_ISPAbB4P6MQigFg
+[2026-12-11 13:37:04] ERROR(2): Undefined array key 4 in C:\laragon\www\sf\pets.php:233 | ip=::1 | req=0-00000000000000F58WYRzDDuT7q5xPm7R1ZYr80arvpJpt29jfnqn1hl37-N3y_ISPAbB4P6MQigFg
+[2026-12-11 13:37:04] ERROR(2): Undefined array key -2 in C:\laragon\www\sf\pets.php:190 | ip=::1 | req=0-00000000000000F58WYRzDDuT7q5xPm7R1ZYr80arvpJpt29jfnqn1hl37-N3y_ISPAbB4P6MQigFg
+[2026-12-11 13:37:04] ERROR(2): Undefined array key -2 in C:\laragon\www\sf\pets.php:247 | ip=::1 | req=0-00000000000000F58WYRzDDuT7q5xPm7R1ZYr80arvpJpt29jfnqn1hl37-N3y_ISPAbB4P6MQigFg
+[2026-12-11 13:37:04] ERROR(2): Undefined variable $ps in C:\laragon\www\sf\pets.php:233 | ip=::1 | req=0-00000000000000F58WYRzDDuT7q5xPm7R1ZYr80arvpJpt29jfnqn1hl37-N3y_ISPAbB4P6MQigFg
+[2026-12-11 13:37:04] ERROR(2): Trying to access array offset on null in C:\laragon\www\sf\pets.php:233 | ip=::1 | req=0-00000000000000F58WYRzDDuT7q5xPm7R1ZYr80arvpJpt29jfnqn1hl37-N3y_ISPAbB4P6MQigFg
+[2026-12-11 13:37:04] ERROR(2): Undefined array key 1 in C:\laragon\www\sf\pets.php:233 | ip=::1 | req=0-00000000000000F58WYRzDDuT7q5xPm7R1ZYr80arvpJpt29jfnqn1hl37-N3y_ISPAbB4P6MQigFg
+[2026-12-11 13:37:04] ERROR(2): Undefined array key 2 in C:\laragon\www\sf\pets.php:233 | ip=::1 | req=0-00000000000000F58WYRzDDuT7q5xPm7R1ZYr80arvpJpt29jfnqn1hl37-N3y_ISPAbB4P6MQigFg
+[2026-12-11 13:37:04] ERROR(2): Undefined array key 3 in C:\laragon\www\sf\pets.php:233 | ip=::1 | req=0-00000000000000F58WYRzDDuT7q5xPm7R1ZYr80arvpJpt29jfnqn1hl37-N3y_ISPAbB4P6MQigFg
+[2026-12-11 13:37:04] ERROR(2): Undefined array key 4 in C:\laragon\www\sf\pets.php:233 | ip=::1 | req=0-00000000000000F58WYRzDDuT7q5xPm7R1ZYr80arvpJpt29jfnqn1hl37-N3y_ISPAbB4P6MQigFg
+[2026-12-11 13:37:04] ERROR(2): Undefined array key -1 in C:\laragon\www\sf\pets.php:190 | ip=::1 | req=0-00000000000000F58WYRzDDuT7q5xPm7R1ZYr80arvpJpt29jfnqn1hl37-N3y_ISPAbB4P6MQigFg
+[2026-12-11 13:37:04] ERROR(2): Undefined array key -1 in C:\laragon\www\sf\pets.php:247 | ip=::1 | req=0-00000000000000F58WYRzDDuT7q5xPm7R1ZYr80arvpJpt29jfnqn1hl37-N3y_ISPAbB4P6MQigFg
+[2026-12-11 13:37:04] ERROR(2): Undefined variable $ps in C:\laragon\www\sf\pets.php:233 | ip=::1 | req=0-00000000000000F58WYRzDDuT7q5xPm7R1ZYr80arvpJpt29jfnqn1hl37-N3y_ISPAbB4P6MQigFg
+[2026-12-11 13:37:04] ERROR(2): Trying to access array offset on null in C:\laragon\www\sf\pets.php:233 | ip=::1 | req=0-00000000000000F58WYRzDDuT7q5xPm7R1ZYr80arvpJpt29jfnqn1hl37-N3y_ISPAbB4P6MQigFg
+[2026-12-11 13:37:04] ERROR(2): Undefined array key 1 in C:\laragon\www\sf\pets.php:233 | ip=::1 | req=0-00000000000000F58WYRzDDuT7q5xPm7R1ZYr80arvpJpt29jfnqn1hl37-N3y_ISPAbB4P6MQigFg
+[2026-12-11 13:37:04] ERROR(2): Undefined array key 2 in C:\laragon\www\sf\pets.php:233 | ip=::1 | req=0-00000000000000F58WYRzDDuT7q5xPm7R1ZYr80arvpJpt29jfnqn1hl37-N3y_ISPAbB4P6MQigFg
+[2026-12-11 13:37:04] ERROR(2): Undefined array key 3 in C:\laragon\www\sf\pets.php:233 | ip=::1 | req=0-00000000000000F58WYRzDDuT7q5xPm7R1ZYr80arvpJpt29jfnqn1hl37-N3y_ISPAbB4P6MQigFg
+[2026-12-11 13:37:04] ERROR(2): Undefined array key 4 in C:\laragon\www\sf\pets.php:233 | ip=::1 | req=0-00000000000000F58WYRzDDuT7q5xPm7R1ZYr80arvpJpt29jfnqn1hl37-N3y_ISPAbB4P6MQigFg
+[2026-12-11 13:37:04] ERROR(2): Attempt to read property "hp" on null in C:\laragon\www\sf\simulate.php:637 | ip=::1 | req=0-00000000000000F58WYRzDDuT7q5xPm7R1ZYr80arvpJpt29jfnqn1hl37-N3y_ISPAbB4P6MQigFg
+[2026-12-11 13:37:52] ERROR(2): Undefined variable $db in C:\laragon\www\req.php:59 | ip=::1 | req=0-000000000000008R2J5_2XD5hPdKAFjpAHRpQB0Ln5IKu152XqCBgNAzdpH-hETYj1cLwX8xHyigr-
+[2026-12-11 13:37:52] EXCEPTION: sf_ei_register_web_bootstrap(): Argument #1 ($db) must be of type PDO, null given, called in C:\laragon\www\req.php on line 59 in C:\laragon\www\sf\economy_integrity_bootstrap.php:10 | ip=::1 | req=0-000000000000008R2J5_2XD5hPdKAFjpAHRpQB0Ln5IKu152XqCBgNAzdpH-hETYj1cLwX8xHyigr-
+#0 C:\laragon\www\req.php(59): sf_ei_register_web_bootstrap(NULL)
+#1 {main}
+[2026-12-11 13:37:53] ERROR(2): Undefined variable $db in C:\laragon\www\req.php:59 | ip=::1 | req=0-000000000000008R2J5_2XD5hPdKAFjpAHRpQB0Ln5IKu152XqCBgNAzdwe-VyWcFItSpSxQM5N3y5
+[2026-12-11 13:37:53] EXCEPTION: sf_ei_register_web_bootstrap(): Argument #1 ($db) must be of type PDO, null given, called in C:\laragon\www\req.php on line 59 in C:\laragon\www\sf\economy_integrity_bootstrap.php:10 | ip=::1 | req=0-000000000000008R2J5_2XD5hPdKAFjpAHRpQB0Ln5IKu152XqCBgNAzdwe-VyWcFItSpSxQM5N3y5
+#0 C:\laragon\www\req.php(59): sf_ei_register_web_bootstrap(NULL)
+#1 {main}
+[2026-12-11 13:37:53] ERROR(2): Undefined variable $db in C:\laragon\www\req.php:59 | ip=::1 | req=0-000000000000008R2J5_2XD5hPdKAFjpAHRpQB0Ln5IKu152XqCBgNAzdwe-VyWcFItSpSxQM5N3y5
+[2026-12-11 13:37:53] EXCEPTION: sf_ei_register_web_bootstrap(): Argument #1 ($db) must be of type PDO, null given, called in C:\laragon\www\req.php on line 59 in C:\laragon\www\sf\economy_integrity_bootstrap.php:10 | ip=::1 | req=0-000000000000008R2J5_2XD5hPdKAFjpAHRpQB0Ln5IKu152XqCBgNAzdwe-VyWcFItSpSxQM5N3y5
+#0 C:\laragon\www\req.php(59): sf_ei_register_web_bootstrap(NULL)
+#1 {main}
+[2026-12-11 13:41:36] ERROR(2): Undefined variable $db in C:\laragon\www\req.php:59 | ip=::1 | req=0-000000000000008R2J5_2XD5hPdKAFjpAHRpQB0Ln5IKu152XqCBgNAzcUNp6XQh2DsY9dk_O1UHyf
+[2026-12-11 13:41:36] EXCEPTION: sf_ei_register_web_bootstrap(): Argument #1 ($db) must be of type PDO, null given, called in C:\laragon\www\req.php on line 59 in C:\laragon\www\sf\economy_integrity_bootstrap.php:10 | ip=::1 | req=0-000000000000008R2J5_2XD5hPdKAFjpAHRpQB0Ln5IKu152XqCBgNAzcUNp6XQh2DsY9dk_O1UHyf
+#0 C:\laragon\www\req.php(59): sf_ei_register_web_bootstrap(NULL)
+#1 {main}
+[2026-12-11 13:43:43] ERROR(2): Undefined variable $db in C:\laragon\www\req.php:59 | ip=::1 | req=0-000000000000008R2J5_2XD5hPdKAFjpAHRpQB0Ln5IKu152XqCBgNAzcUNp6XQh2DsY9dk_O1UHyf
+[2026-12-11 13:43:43] EXCEPTION: sf_ei_register_web_bootstrap(): Argument #1 ($db) must be of type PDO, null given, called in C:\laragon\www\req.php on line 59 in C:\laragon\www\sf\economy_integrity_bootstrap.php:10 | ip=::1 | req=0-000000000000008R2J5_2XD5hPdKAFjpAHRpQB0Ln5IKu152XqCBgNAzcUNp6XQh2DsY9dk_O1UHyf
+#0 C:\laragon\www\req.php(59): sf_ei_register_web_bootstrap(NULL)
+#1 {main}
+[2026-12-11 13:43:48] ERROR(2): Undefined variable $db in C:\laragon\www\req.php:59 | ip=::1 | req=0-000000000000008R2J5_2XD5hPdKAFjpAHRpQB0Ln5IKu152XqCBgNAzcUNp6XQh2DsY9dk_O1UHyf
+[2026-12-11 13:43:48] EXCEPTION: sf_ei_register_web_bootstrap(): Argument #1 ($db) must be of type PDO, null given, called in C:\laragon\www\req.php on line 59 in C:\laragon\www\sf\economy_integrity_bootstrap.php:10 | ip=::1 | req=0-000000000000008R2J5_2XD5hPdKAFjpAHRpQB0Ln5IKu152XqCBgNAzcUNp6XQh2DsY9dk_O1UHyf
+#0 C:\laragon\www\req.php(59): sf_ei_register_web_bootstrap(NULL)
+#1 {main}
+[2026-12-11 13:43:53] ERROR(2): Undefined variable $db in C:\laragon\www\req.php:59 | ip=::1 | req=0-000000000000008R2J5_2XD5hPdKAFjpAHRpQB0Ln5IKu152XqCBgNAzcUNp6XQh2DsY9dk_O1UHyf
+[2026-12-11 13:43:53] EXCEPTION: sf_ei_register_web_bootstrap(): Argument #1 ($db) must be of type PDO, null given, called in C:\laragon\www\req.php on line 59 in C:\laragon\www\sf\economy_integrity_bootstrap.php:10 | ip=::1 | req=0-000000000000008R2J5_2XD5hPdKAFjpAHRpQB0Ln5IKu152XqCBgNAzcUNp6XQh2DsY9dk_O1UHyf
+#0 C:\laragon\www\req.php(59): sf_ei_register_web_bootstrap(NULL)
+#1 {main}
+[2026-12-11 13:43:59] ERROR(2): Undefined variable $db in C:\laragon\www\req.php:59 | ip=::1 | req=0-000000000000008R2J5_2XD5hPdKAFjpAHRpQB0Ln5IKu152XqCBgNAzcUNp6XQh2DsY9dk_O1UHyf
+[2026-12-11 13:43:59] EXCEPTION: sf_ei_register_web_bootstrap(): Argument #1 ($db) must be of type PDO, null given, called in C:\laragon\www\req.php on line 59 in C:\laragon\www\sf\economy_integrity_bootstrap.php:10 | ip=::1 | req=0-000000000000008R2J5_2XD5hPdKAFjpAHRpQB0Ln5IKu152XqCBgNAzcUNp6XQh2DsY9dk_O1UHyf
+#0 C:\laragon\www\req.php(59): sf_ei_register_web_bootstrap(NULL)
+#1 {main}
+[2026-12-11 13:44:04] ERROR(2): Undefined variable $db in C:\laragon\www\req.php:59 | ip=::1 | req=0-000000000000008R2J5_2XD5hPdKAFjpAHRpQB0Ln5IKu152XqCBgNAzcUNp6XQh2DsY9dk_O1UHyf
+[2026-12-11 13:44:04] EXCEPTION: sf_ei_register_web_bootstrap(): Argument #1 ($db) must be of type PDO, null given, called in C:\laragon\www\req.php on line 59 in C:\laragon\www\sf\economy_integrity_bootstrap.php:10 | ip=::1 | req=0-000000000000008R2J5_2XD5hPdKAFjpAHRpQB0Ln5IKu152XqCBgNAzcUNp6XQh2DsY9dk_O1UHyf
+#0 C:\laragon\www\req.php(59): sf_ei_register_web_bootstrap(NULL)
+#1 {main}
+[2026-12-11 13:44:09] ERROR(2): Undefined variable $db in C:\laragon\www\req.php:59 | ip=::1 | req=0-000000000000008R2J5_2XD5hPdKAFjpAHRpQB0Ln5IKu152XqCBgNAzcUNp6XQh2DsY9dk_O1UHyf
+[2026-12-11 13:44:09] EXCEPTION: sf_ei_register_web_bootstrap(): Argument #1 ($db) must be of type PDO, null given, called in C:\laragon\www\req.php on line 59 in C:\laragon\www\sf\economy_integrity_bootstrap.php:10 | ip=::1 | req=0-000000000000008R2J5_2XD5hPdKAFjpAHRpQB0Ln5IKu152XqCBgNAzcUNp6XQh2DsY9dk_O1UHyf
+#0 C:\laragon\www\req.php(59): sf_ei_register_web_bootstrap(NULL)
+#1 {main}
+[2026-12-11 13:44:20] ERROR(2): Undefined variable $db in C:\laragon\www\req.php:59 | ip=::1 | req=0-000000000000008R2J5_2XD5hPdKAFjpAHRpQB0Ln5IKu152XqCBgNAzcUNp6XQh2DsY9dk_O1UHyf
+[2026-12-11 13:44:20] EXCEPTION: sf_ei_register_web_bootstrap(): Argument #1 ($db) must be of type PDO, null given, called in C:\laragon\www\req.php on line 59 in C:\laragon\www\sf\economy_integrity_bootstrap.php:10 | ip=::1 | req=0-000000000000008R2J5_2XD5hPdKAFjpAHRpQB0Ln5IKu152XqCBgNAzcUNp6XQh2DsY9dk_O1UHyf
+#0 C:\laragon\www\req.php(59): sf_ei_register_web_bootstrap(NULL)
+#1 {main}
+[2026-12-11 13:44:31] ERROR(2): Undefined variable $db in C:\laragon\www\req.php:59 | ip=::1 | req=0-000000000000008R2J5_2XD5hPdKAFjpAHRpQB0Ln5IKu152XqCBgNAzcUNp6XQh2DsY9dk_O1UHyf
+[2026-12-11 13:44:31] EXCEPTION: sf_ei_register_web_bootstrap(): Argument #1 ($db) must be of type PDO, null given, called in C:\laragon\www\req.php on line 59 in C:\laragon\www\sf\economy_integrity_bootstrap.php:10 | ip=::1 | req=0-000000000000008R2J5_2XD5hPdKAFjpAHRpQB0Ln5IKu152XqCBgNAzcUNp6XQh2DsY9dk_O1UHyf
+#0 C:\laragon\www\req.php(59): sf_ei_register_web_bootstrap(NULL)
+#1 {main}
+[2026-12-11 13:44:41] ERROR(2): Undefined variable $db in C:\laragon\www\req.php:59 | ip=::1 | req=0-000000000000008R2J5_2XD5hPdKAFjpAHRpQB0Ln5IKu152XqCBgNAzcUNp6XQh2DsY9dk_O1UHyf
+[2026-12-11 13:44:41] EXCEPTION: sf_ei_register_web_bootstrap(): Argument #1 ($db) must be of type PDO, null given, called in C:\laragon\www\req.php on line 59 in C:\laragon\www\sf\economy_integrity_bootstrap.php:10 | ip=::1 | req=0-000000000000008R2J5_2XD5hPdKAFjpAHRpQB0Ln5IKu152XqCBgNAzcUNp6XQh2DsY9dk_O1UHyf
+#0 C:\laragon\www\req.php(59): sf_ei_register_web_bootstrap(NULL)
+#1 {main}
+[2026-12-11 13:44:52] ERROR(2): Undefined variable $db in C:\laragon\www\req.php:59 | ip=::1 | req=0-000000000000008R2J5_2XD5hPdKAFjpAHRpQB0Ln5IKu152XqCBgNAzcUNp6XQh2DsY9dk_O1UHyf
+[2026-12-11 13:44:52] EXCEPTION: sf_ei_register_web_bootstrap(): Argument #1 ($db) must be of type PDO, null given, called in C:\laragon\www\req.php on line 59 in C:\laragon\www\sf\economy_integrity_bootstrap.php:10 | ip=::1 | req=0-000000000000008R2J5_2XD5hPdKAFjpAHRpQB0Ln5IKu152XqCBgNAzcUNp6XQh2DsY9dk_O1UHyf
+#0 C:\laragon\www\req.php(59): sf_ei_register_web_bootstrap(NULL)
+#1 {main}
+[2026-12-11 13:45:03] ERROR(2): Undefined variable $db in C:\laragon\www\req.php:59 | ip=::1 | req=0-000000000000008R2J5_2XD5hPdKAFjpAHRpQB0Ln5IKu152XqCBgNAzcUNp6XQh2DsY9dk_O1UHyf
+[2026-12-11 13:45:03] EXCEPTION: sf_ei_register_web_bootstrap(): Argument #1 ($db) must be of type PDO, null given, called in C:\laragon\www\req.php on line 59 in C:\laragon\www\sf\economy_integrity_bootstrap.php:10 | ip=::1 | req=0-000000000000008R2J5_2XD5hPdKAFjpAHRpQB0Ln5IKu152XqCBgNAzcUNp6XQh2DsY9dk_O1UHyf
+#0 C:\laragon\www\req.php(59): sf_ei_register_web_bootstrap(NULL)
+#1 {main}
+[2026-12-11 13:45:14] ERROR(2): Undefined variable $db in C:\laragon\www\req.php:59 | ip=::1 | req=0-000000000000008R2J5_2XD5hPdKAFjpAHRpQB0Ln5IKu152XqCBgNAzcUNp6XQh2DsY9dk_O1UHyf
+[2026-12-11 13:45:14] EXCEPTION: sf_ei_register_web_bootstrap(): Argument #1 ($db) must be of type PDO, null given, called in C:\laragon\www\req.php on line 59 in C:\laragon\www\sf\economy_integrity_bootstrap.php:10 | ip=::1 | req=0-000000000000008R2J5_2XD5hPdKAFjpAHRpQB0Ln5IKu152XqCBgNAzcUNp6XQh2DsY9dk_O1UHyf
+#0 C:\laragon\www\req.php(59): sf_ei_register_web_bootstrap(NULL)
+#1 {main}
+[2026-12-11 13:45:24] ERROR(2): Undefined variable $db in C:\laragon\www\req.php:59 | ip=::1 | req=0-000000000000008R2J5_2XD5hPdKAFjpAHRpQB0Ln5IKu152XqCBgNAzcUNp6XQh2DsY9dk_O1UHyf
+[2026-12-11 13:45:24] EXCEPTION: sf_ei_register_web_bootstrap(): Argument #1 ($db) must be of type PDO, null given, called in C:\laragon\www\req.php on line 59 in C:\laragon\www\sf\economy_integrity_bootstrap.php:10 | ip=::1 | req=0-000000000000008R2J5_2XD5hPdKAFjpAHRpQB0Ln5IKu152XqCBgNAzcUNp6XQh2DsY9dk_O1UHyf
+#0 C:\laragon\www\req.php(59): sf_ei_register_web_bootstrap(NULL)
+#1 {main}
+[2026-12-11 13:45:34] ERROR(2): Undefined variable $db in C:\laragon\www\req.php:59 | ip=::1 | req=0-000000000000008R2J5_2XD5hPdKAFjpAHRpQB0Ln5IKu152XqCBgNAzcUNp6XQh2DsY9dk_O1UHyf
+[2026-12-11 13:45:34] EXCEPTION: sf_ei_register_web_bootstrap(): Argument #1 ($db) must be of type PDO, null given, called in C:\laragon\www\req.php on line 59 in C:\laragon\www\sf\economy_integrity_bootstrap.php:10 | ip=::1 | req=0-000000000000008R2J5_2XD5hPdKAFjpAHRpQB0Ln5IKu152XqCBgNAzcUNp6XQh2DsY9dk_O1UHyf
+#0 C:\laragon\www\req.php(59): sf_ei_register_web_bootstrap(NULL)
+#1 {main}
+[2026-12-11 13:46:25] ERROR(2): Undefined variable $db in C:\laragon\www\req.php:59 | ip=::1 | req=0-000000000000008R2J5_2XD5hPdKAFjpAHRpQB0Ln5IKu152XqCBgNAzcUNp6XQh2DsY9dk_O1UHyf
+[2026-12-11 13:46:25] EXCEPTION: sf_ei_register_web_bootstrap(): Argument #1 ($db) must be of type PDO, null given, called in C:\laragon\www\req.php on line 59 in C:\laragon\www\sf\economy_integrity_bootstrap.php:10 | ip=::1 | req=0-000000000000008R2J5_2XD5hPdKAFjpAHRpQB0Ln5IKu152XqCBgNAzcUNp6XQh2DsY9dk_O1UHyf
+#0 C:\laragon\www\req.php(59): sf_ei_register_web_bootstrap(NULL)
+#1 {main}
+[2026-12-11 13:46:31] ERROR(2): Undefined variable $db in C:\laragon\www\req.php:59 | ip=::1 | req=0-000000000000008R2J5_2XD5hPdKAFjpAHRpQB0Ln5IKu152XqCBgNAzcUNp6XQh2DsY9dk_O1UHyf
+[2026-12-11 13:46:31] EXCEPTION: sf_ei_register_web_bootstrap(): Argument #1 ($db) must be of type PDO, null given, called in C:\laragon\www\req.php on line 59 in C:\laragon\www\sf\economy_integrity_bootstrap.php:10 | ip=::1 | req=0-000000000000008R2J5_2XD5hPdKAFjpAHRpQB0Ln5IKu152XqCBgNAzcUNp6XQh2DsY9dk_O1UHyf
+#0 C:\laragon\www\req.php(59): sf_ei_register_web_bootstrap(NULL)
+#1 {main}
+[2026-12-11 13:46:37] ERROR(2): Undefined variable $db in C:\laragon\www\req.php:59 | ip=::1 | req=0-000000000000008R2J5_2XD5hPdKAFjpAHRpQB0Ln5IKu152XqCBgNAzcUNp6XQh2DsY9dk_O1UHyf
+[2026-12-11 13:46:37] EXCEPTION: sf_ei_register_web_bootstrap(): Argument #1 ($db) must be of type PDO, null given, called in C:\laragon\www\req.php on line 59 in C:\laragon\www\sf\economy_integrity_bootstrap.php:10 | ip=::1 | req=0-000000000000008R2J5_2XD5hPdKAFjpAHRpQB0Ln5IKu152XqCBgNAzcUNp6XQh2DsY9dk_O1UHyf
+#0 C:\laragon\www\req.php(59): sf_ei_register_web_bootstrap(NULL)
+#1 {main}
+[2026-12-11 13:46:43] ERROR(2): Undefined variable $db in C:\laragon\www\req.php:59 | ip=::1 | req=0-000000000000008R2J5_2XD5hPdKAFjpAHRpQB0Ln5IKu152XqCBgNAzcUNp6XQh2DsY9dk_O1UHyf
+[2026-12-11 13:46:43] EXCEPTION: sf_ei_register_web_bootstrap(): Argument #1 ($db) must be of type PDO, null given, called in C:\laragon\www\req.php on line 59 in C:\laragon\www\sf\economy_integrity_bootstrap.php:10 | ip=::1 | req=0-000000000000008R2J5_2XD5hPdKAFjpAHRpQB0Ln5IKu152XqCBgNAzcUNp6XQh2DsY9dk_O1UHyf
+#0 C:\laragon\www\req.php(59): sf_ei_register_web_bootstrap(NULL)
+#1 {main}
+[2026-12-11 13:46:48] ERROR(2): Undefined variable $db in C:\laragon\www\req.php:59 | ip=::1 | req=0-000000000000008R2J5_2XD5hPdKAFjpAHRpQB0Ln5IKu152XqCBgNAzcUNp6XQh2DsY9dk_O1UHyf
+[2026-12-11 13:46:48] EXCEPTION: sf_ei_register_web_bootstrap(): Argument #1 ($db) must be of type PDO, null given, called in C:\laragon\www\req.php on line 59 in C:\laragon\www\sf\economy_integrity_bootstrap.php:10 | ip=::1 | req=0-000000000000008R2J5_2XD5hPdKAFjpAHRpQB0Ln5IKu152XqCBgNAzcUNp6XQh2DsY9dk_O1UHyf
+#0 C:\laragon\www\req.php(59): sf_ei_register_web_bootstrap(NULL)
+#1 {main}
+[2026-12-11 13:46:54] ERROR(2): Undefined variable $db in C:\laragon\www\req.php:59 | ip=::1 | req=0-000000000000008R2J5_2XD5hPdKAFjpAHRpQB0Ln5IKu152XqCBgNAzcUNp6XQh2DsY9dk_O1UHyf
+[2026-12-11 13:46:54] EXCEPTION: sf_ei_register_web_bootstrap(): Argument #1 ($db) must be of type PDO, null given, called in C:\laragon\www\req.php on line 59 in C:\laragon\www\sf\economy_integrity_bootstrap.php:10 | ip=::1 | req=0-000000000000008R2J5_2XD5hPdKAFjpAHRpQB0Ln5IKu152XqCBgNAzcUNp6XQh2DsY9dk_O1UHyf
+#0 C:\laragon\www\req.php(59): sf_ei_register_web_bootstrap(NULL)
+#1 {main}
+[2026-12-11 13:47:04] ERROR(2): Undefined variable $db in C:\laragon\www\req.php:59 | ip=::1 | req=0-000000000000008R2J5_2XD5hPdKAFjpAHRpQB0Ln5IKu152XqCBgNAzcUNp6XQh2DsY9dk_O1UHyf
+[2026-12-11 13:47:04] EXCEPTION: sf_ei_register_web_bootstrap(): Argument #1 ($db) must be of type PDO, null given, called in C:\laragon\www\req.php on line 59 in C:\laragon\www\sf\economy_integrity_bootstrap.php:10 | ip=::1 | req=0-000000000000008R2J5_2XD5hPdKAFjpAHRpQB0Ln5IKu152XqCBgNAzcUNp6XQh2DsY9dk_O1UHyf
+#0 C:\laragon\www\req.php(59): sf_ei_register_web_bootstrap(NULL)
+#1 {main}
+[2026-12-11 13:47:14] ERROR(2): Undefined variable $db in C:\laragon\www\req.php:59 | ip=::1 | req=0-000000000000008R2J5_2XD5hPdKAFjpAHRpQB0Ln5IKu152XqCBgNAzcUNp6XQh2DsY9dk_O1UHyf
+[2026-12-11 13:47:14] EXCEPTION: sf_ei_register_web_bootstrap(): Argument #1 ($db) must be of type PDO, null given, called in C:\laragon\www\req.php on line 59 in C:\laragon\www\sf\economy_integrity_bootstrap.php:10 | ip=::1 | req=0-000000000000008R2J5_2XD5hPdKAFjpAHRpQB0Ln5IKu152XqCBgNAzcUNp6XQh2DsY9dk_O1UHyf
+#0 C:\laragon\www\req.php(59): sf_ei_register_web_bootstrap(NULL)
+#1 {main}
+[2026-12-11 13:47:25] ERROR(2): Undefined variable $db in C:\laragon\www\req.php:59 | ip=::1 | req=0-000000000000008R2J5_2XD5hPdKAFjpAHRpQB0Ln5IKu152XqCBgNAzcUNp6XQh2DsY9dk_O1UHyf
+[2026-12-11 13:47:25] EXCEPTION: sf_ei_register_web_bootstrap(): Argument #1 ($db) must be of type PDO, null given, called in C:\laragon\www\req.php on line 59 in C:\laragon\www\sf\economy_integrity_bootstrap.php:10 | ip=::1 | req=0-000000000000008R2J5_2XD5hPdKAFjpAHRpQB0Ln5IKu152XqCBgNAzcUNp6XQh2DsY9dk_O1UHyf
+#0 C:\laragon\www\req.php(59): sf_ei_register_web_bootstrap(NULL)
+#1 {main}
+[2026-12-11 13:47:36] ERROR(2): Undefined variable $db in C:\laragon\www\req.php:59 | ip=::1 | req=0-000000000000008R2J5_2XD5hPdKAFjpAHRpQB0Ln5IKu152XqCBgNAzcUNp6XQh2DsY9dk_O1UHyf
+[2026-12-11 13:47:36] EXCEPTION: sf_ei_register_web_bootstrap(): Argument #1 ($db) must be of type PDO, null given, called in C:\laragon\www\req.php on line 59 in C:\laragon\www\sf\economy_integrity_bootstrap.php:10 | ip=::1 | req=0-000000000000008R2J5_2XD5hPdKAFjpAHRpQB0Ln5IKu152XqCBgNAzcUNp6XQh2DsY9dk_O1UHyf
+#0 C:\laragon\www\req.php(59): sf_ei_register_web_bootstrap(NULL)
+#1 {main}
+[2026-12-11 13:47:46] ERROR(2): Undefined variable $db in C:\laragon\www\req.php:59 | ip=::1 | req=0-000000000000008R2J5_2XD5hPdKAFjpAHRpQB0Ln5IKu152XqCBgNAzcUNp6XQh2DsY9dk_O1UHyf
+[2026-12-11 13:47:46] EXCEPTION: sf_ei_register_web_bootstrap(): Argument #1 ($db) must be of type PDO, null given, called in C:\laragon\www\req.php on line 59 in C:\laragon\www\sf\economy_integrity_bootstrap.php:10 | ip=::1 | req=0-000000000000008R2J5_2XD5hPdKAFjpAHRpQB0Ln5IKu152XqCBgNAzcUNp6XQh2DsY9dk_O1UHyf
+#0 C:\laragon\www\req.php(59): sf_ei_register_web_bootstrap(NULL)
+#1 {main}
+[2026-12-11 13:47:57] ERROR(2): Undefined variable $db in C:\laragon\www\req.php:59 | ip=::1 | req=0-000000000000008R2J5_2XD5hPdKAFjpAHRpQB0Ln5IKu152XqCBgNAzcUNp6XQh2DsY9dk_O1UHyf
+[2026-12-11 13:47:57] EXCEPTION: sf_ei_register_web_bootstrap(): Argument #1 ($db) must be of type PDO, null given, called in C:\laragon\www\req.php on line 59 in C:\laragon\www\sf\economy_integrity_bootstrap.php:10 | ip=::1 | req=0-000000000000008R2J5_2XD5hPdKAFjpAHRpQB0Ln5IKu152XqCBgNAzcUNp6XQh2DsY9dk_O1UHyf
+#0 C:\laragon\www\req.php(59): sf_ei_register_web_bootstrap(NULL)
+#1 {main}
+[2026-12-11 13:48:07] ERROR(2): Undefined variable $db in C:\laragon\www\req.php:59 | ip=::1 | req=0-000000000000008R2J5_2XD5hPdKAFjpAHRpQB0Ln5IKu152XqCBgNAzcUNp6XQh2DsY9dk_O1UHyf
+[2026-12-11 13:48:07] EXCEPTION: sf_ei_register_web_bootstrap(): Argument #1 ($db) must be of type PDO, null given, called in C:\laragon\www\req.php on line 59 in C:\laragon\www\sf\economy_integrity_bootstrap.php:10 | ip=::1 | req=0-000000000000008R2J5_2XD5hPdKAFjpAHRpQB0Ln5IKu152XqCBgNAzcUNp6XQh2DsY9dk_O1UHyf
+#0 C:\laragon\www\req.php(59): sf_ei_register_web_bootstrap(NULL)
+#1 {main}
+[2026-12-11 13:48:18] ERROR(2): Undefined variable $db in C:\laragon\www\req.php:59 | ip=::1 | req=0-000000000000008R2J5_2XD5hPdKAFjpAHRpQB0Ln5IKu152XqCBgNAzcUNp6XQh2DsY9dk_O1UHyf
+[2026-12-11 13:48:18] EXCEPTION: sf_ei_register_web_bootstrap(): Argument #1 ($db) must be of type PDO, null given, called in C:\laragon\www\req.php on line 59 in C:\laragon\www\sf\economy_integrity_bootstrap.php:10 | ip=::1 | req=0-000000000000008R2J5_2XD5hPdKAFjpAHRpQB0Ln5IKu152XqCBgNAzcUNp6XQh2DsY9dk_O1UHyf
+#0 C:\laragon\www\req.php(59): sf_ei_register_web_bootstrap(NULL)
+#1 {main}
+[2026-12-11 13:49:18] ERROR(2): Undefined variable $db in C:\laragon\www\req.php:59 | ip=::1 | req=0-000000000000008R2J5_2XD5hPdKAFjpAHRpQB0Ln5IKu152XqCBgNAzcUNp6XQh2DsY9dk_O1UHyf
+[2026-12-11 13:49:18] EXCEPTION: sf_ei_register_web_bootstrap(): Argument #1 ($db) must be of type PDO, null given, called in C:\laragon\www\req.php on line 59 in C:\laragon\www\sf\economy_integrity_bootstrap.php:10 | ip=::1 | req=0-000000000000008R2J5_2XD5hPdKAFjpAHRpQB0Ln5IKu152XqCBgNAzcUNp6XQh2DsY9dk_O1UHyf
+#0 C:\laragon\www\req.php(59): sf_ei_register_web_bootstrap(NULL)
+#1 {main}
+[2026-12-11 13:50:18] ERROR(2): Undefined variable $db in C:\laragon\www\req.php:59 | ip=::1 | req=0-000000000000008R2J5_2XD5hPdKAFjpAHRpQB0Ln5IKu152XqCBgNAzcUNp6XQh2DsY9dk_O1UHyf
+[2026-12-11 13:50:18] EXCEPTION: sf_ei_register_web_bootstrap(): Argument #1 ($db) must be of type PDO, null given, called in C:\laragon\www\req.php on line 59 in C:\laragon\www\sf\economy_integrity_bootstrap.php:10 | ip=::1 | req=0-000000000000008R2J5_2XD5hPdKAFjpAHRpQB0Ln5IKu152XqCBgNAzcUNp6XQh2DsY9dk_O1UHyf
+#0 C:\laragon\www\req.php(59): sf_ei_register_web_bootstrap(NULL)
+#1 {main}
+[2026-12-11 13:51:19] ERROR(2): Undefined variable $db in C:\laragon\www\req.php:59 | ip=::1 | req=0-000000000000008R2J5_2XD5hPdKAFjpAHRpQB0Ln5IKu152XqCBgNAzcUNp6XQh2DsY9dk_O1UHyf
+[2026-12-11 13:51:19] EXCEPTION: sf_ei_register_web_bootstrap(): Argument #1 ($db) must be of type PDO, null given, called in C:\laragon\www\req.php on line 59 in C:\laragon\www\sf\economy_integrity_bootstrap.php:10 | ip=::1 | req=0-000000000000008R2J5_2XD5hPdKAFjpAHRpQB0Ln5IKu152XqCBgNAzcUNp6XQh2DsY9dk_O1UHyf
+#0 C:\laragon\www\req.php(59): sf_ei_register_web_bootstrap(NULL)
+#1 {main}
+[2026-12-11 13:56:20] ERROR(2): Undefined variable $db in C:\laragon\www\req.php:59 | ip=::1 | req=0-000000000000008R2J5_2XD5hPdKAFjpAHRpQB0Ln5IKu152XqCBgNAzcUNp6XQh2DsY9dk_O1UHyf
+[2026-12-11 13:56:20] EXCEPTION: sf_ei_register_web_bootstrap(): Argument #1 ($db) must be of type PDO, null given, called in C:\laragon\www\req.php on line 59 in C:\laragon\www\sf\economy_integrity_bootstrap.php:10 | ip=::1 | req=0-000000000000008R2J5_2XD5hPdKAFjpAHRpQB0Ln5IKu152XqCBgNAzcUNp6XQh2DsY9dk_O1UHyf
+#0 C:\laragon\www\req.php(59): sf_ei_register_web_bootstrap(NULL)
+#1 {main}
+[2026-12-11 14:00:12] ERROR(2): Undefined variable $db in C:\laragon\www\req.php:59 | ip=::1 | req=0-000000000000008R2J5_2XD5hPdKAFjpAHRpQB0Ln5IKu152XqCBgNAzcUNp6XQh2DsY9dk_O1UHyf
+[2026-12-11 14:00:12] EXCEPTION: sf_ei_register_web_bootstrap(): Argument #1 ($db) must be of type PDO, null given, called in C:\laragon\www\req.php on line 59 in C:\laragon\www\sf\economy_integrity_bootstrap.php:10 | ip=::1 | req=0-000000000000008R2J5_2XD5hPdKAFjpAHRpQB0Ln5IKu152XqCBgNAzcUNp6XQh2DsY9dk_O1UHyf
+#0 C:\laragon\www\req.php(59): sf_ei_register_web_bootstrap(NULL)
+#1 {main}
+[2026-12-11 14:00:17] ERROR(2): Undefined variable $db in C:\laragon\www\req.php:59 | ip=::1 | req=0-000000000000008R2J5_2XD5hPdKAFjpAHRpQB0Ln5IKu152XqCBgNAzcUNp6XQh2DsY9dk_O1UHyf
+[2026-12-11 14:00:17] EXCEPTION: sf_ei_register_web_bootstrap(): Argument #1 ($db) must be of type PDO, null given, called in C:\laragon\www\req.php on line 59 in C:\laragon\www\sf\economy_integrity_bootstrap.php:10 | ip=::1 | req=0-000000000000008R2J5_2XD5hPdKAFjpAHRpQB0Ln5IKu152XqCBgNAzcUNp6XQh2DsY9dk_O1UHyf
+#0 C:\laragon\www\req.php(59): sf_ei_register_web_bootstrap(NULL)
+#1 {main}
+[2026-12-11 14:00:23] ERROR(2): Undefined variable $db in C:\laragon\www\req.php:59 | ip=::1 | req=0-000000000000008R2J5_2XD5hPdKAFjpAHRpQB0Ln5IKu152XqCBgNAzcUNp6XQh2DsY9dk_O1UHyf
+[2026-12-11 14:00:23] EXCEPTION: sf_ei_register_web_bootstrap(): Argument #1 ($db) must be of type PDO, null given, called in C:\laragon\www\req.php on line 59 in C:\laragon\www\sf\economy_integrity_bootstrap.php:10 | ip=::1 | req=0-000000000000008R2J5_2XD5hPdKAFjpAHRpQB0Ln5IKu152XqCBgNAzcUNp6XQh2DsY9dk_O1UHyf
+#0 C:\laragon\www\req.php(59): sf_ei_register_web_bootstrap(NULL)
+#1 {main}
+[2026-12-11 14:00:29] ERROR(2): Undefined variable $db in C:\laragon\www\req.php:59 | ip=::1 | req=0-000000000000008R2J5_2XD5hPdKAFjpAHRpQB0Ln5IKu152XqCBgNAzcUNp6XQh2DsY9dk_O1UHyf
+[2026-12-11 14:00:29] EXCEPTION: sf_ei_register_web_bootstrap(): Argument #1 ($db) must be of type PDO, null given, called in C:\laragon\www\req.php on line 59 in C:\laragon\www\sf\economy_integrity_bootstrap.php:10 | ip=::1 | req=0-000000000000008R2J5_2XD5hPdKAFjpAHRpQB0Ln5IKu152XqCBgNAzcUNp6XQh2DsY9dk_O1UHyf
+#0 C:\laragon\www\req.php(59): sf_ei_register_web_bootstrap(NULL)
+#1 {main}
+[2026-12-11 14:00:35] ERROR(2): Undefined variable $db in C:\laragon\www\req.php:59 | ip=::1 | req=0-000000000000008R2J5_2XD5hPdKAFjpAHRpQB0Ln5IKu152XqCBgNAzcUNp6XQh2DsY9dk_O1UHyf
+[2026-12-11 14:00:35] EXCEPTION: sf_ei_register_web_bootstrap(): Argument #1 ($db) must be of type PDO, null given, called in C:\laragon\www\req.php on line 59 in C:\laragon\www\sf\economy_integrity_bootstrap.php:10 | ip=::1 | req=0-000000000000008R2J5_2XD5hPdKAFjpAHRpQB0Ln5IKu152XqCBgNAzcUNp6XQh2DsY9dk_O1UHyf
+#0 C:\laragon\www\req.php(59): sf_ei_register_web_bootstrap(NULL)
+#1 {main}
+[2026-12-11 14:00:41] ERROR(2): Undefined variable $db in C:\laragon\www\req.php:59 | ip=::1 | req=0-000000000000008R2J5_2XD5hPdKAFjpAHRpQB0Ln5IKu152XqCBgNAzcUNp6XQh2DsY9dk_O1UHyf
+[2026-12-11 14:00:41] EXCEPTION: sf_ei_register_web_bootstrap(): Argument #1 ($db) must be of type PDO, null given, called in C:\laragon\www\req.php on line 59 in C:\laragon\www\sf\economy_integrity_bootstrap.php:10 | ip=::1 | req=0-000000000000008R2J5_2XD5hPdKAFjpAHRpQB0Ln5IKu152XqCBgNAzcUNp6XQh2DsY9dk_O1UHyf
+#0 C:\laragon\www\req.php(59): sf_ei_register_web_bootstrap(NULL)
+#1 {main}
+[2026-12-11 14:00:45] ERROR(2): Undefined variable $db in C:\laragon\www\req.php:59 | ip=::1 | req=0-000000000000008R2J5_2XD5hPdKAFjpAHRpQB0Ln5IKu152XqCBgNAzcUNp6XQh2DsY9dk_O1UHyf
+[2026-12-11 14:00:45] EXCEPTION: sf_ei_register_web_bootstrap(): Argument #1 ($db) must be of type PDO, null given, called in C:\laragon\www\req.php on line 59 in C:\laragon\www\sf\economy_integrity_bootstrap.php:10 | ip=::1 | req=0-000000000000008R2J5_2XD5hPdKAFjpAHRpQB0Ln5IKu152XqCBgNAzcUNp6XQh2DsY9dk_O1UHyf
+#0 C:\laragon\www\req.php(59): sf_ei_register_web_bootstrap(NULL)
+#1 {main}
+[2026-12-11 14:00:51] ERROR(2): Undefined variable $db in C:\laragon\www\req.php:59 | ip=::1 | req=0-000000000000008R2J5_2XD5hPdKAFjpAHRpQB0Ln5IKu152XqCBgNAzcUNp6XQh2DsY9dk_O1UHyf
+[2026-12-11 14:00:51] EXCEPTION: sf_ei_register_web_bootstrap(): Argument #1 ($db) must be of type PDO, null given, called in C:\laragon\www\req.php on line 59 in C:\laragon\www\sf\economy_integrity_bootstrap.php:10 | ip=::1 | req=0-000000000000008R2J5_2XD5hPdKAFjpAHRpQB0Ln5IKu152XqCBgNAzcUNp6XQh2DsY9dk_O1UHyf
+#0 C:\laragon\www\req.php(59): sf_ei_register_web_bootstrap(NULL)
+#1 {main}
+[2026-12-11 14:00:56] ERROR(2): Undefined variable $db in C:\laragon\www\req.php:59 | ip=::1 | req=0-000000000000008R2J5_2XD5hPdKAFjpAHRpQB0Ln5IKu152XqCBgNAzcUNp6XQh2DsY9dk_O1UHyf
+[2026-12-11 14:00:56] EXCEPTION: sf_ei_register_web_bootstrap(): Argument #1 ($db) must be of type PDO, null given, called in C:\laragon\www\req.php on line 59 in C:\laragon\www\sf\economy_integrity_bootstrap.php:10 | ip=::1 | req=0-000000000000008R2J5_2XD5hPdKAFjpAHRpQB0Ln5IKu152XqCBgNAzcUNp6XQh2DsY9dk_O1UHyf
+#0 C:\laragon\www\req.php(59): sf_ei_register_web_bootstrap(NULL)
+#1 {main}
+[2026-12-11 14:01:02] ERROR(2): Undefined variable $db in C:\laragon\www\req.php:59 | ip=::1 | req=0-000000000000008R2J5_2XD5hPdKAFjpAHRpQB0Ln5IKu152XqCBgNAzcUNp6XQh2DsY9dk_O1UHyf
+[2026-12-11 14:01:02] EXCEPTION: sf_ei_register_web_bootstrap(): Argument #1 ($db) must be of type PDO, null given, called in C:\laragon\www\req.php on line 59 in C:\laragon\www\sf\economy_integrity_bootstrap.php:10 | ip=::1 | req=0-000000000000008R2J5_2XD5hPdKAFjpAHRpQB0Ln5IKu152XqCBgNAzcUNp6XQh2DsY9dk_O1UHyf
+#0 C:\laragon\www\req.php(59): sf_ei_register_web_bootstrap(NULL)
+#1 {main}
+[2026-12-11 14:01:07] ERROR(2): Undefined variable $db in C:\laragon\www\req.php:59 | ip=::1 | req=0-000000000000008R2J5_2XD5hPdKAFjpAHRpQB0Ln5IKu152XqCBgNAzcUNp6XQh2DsY9dk_O1UHyf
+[2026-12-11 14:01:07] EXCEPTION: sf_ei_register_web_bootstrap(): Argument #1 ($db) must be of type PDO, null given, called in C:\laragon\www\req.php on line 59 in C:\laragon\www\sf\economy_integrity_bootstrap.php:10 | ip=::1 | req=0-000000000000008R2J5_2XD5hPdKAFjpAHRpQB0Ln5IKu152XqCBgNAzcUNp6XQh2DsY9dk_O1UHyf
+#0 C:\laragon\www\req.php(59): sf_ei_register_web_bootstrap(NULL)
+#1 {main}
+[2026-12-11 14:01:12] ERROR(2): Undefined variable $db in C:\laragon\www\req.php:59 | ip=::1 | req=0-000000000000008R2J5_2XD5hPdKAFjpAHRpQB0Ln5IKu152XqCBgNAzcUNp6XQh2DsY9dk_O1UHyf
+[2026-12-11 14:01:12] EXCEPTION: sf_ei_register_web_bootstrap(): Argument #1 ($db) must be of type PDO, null given, called in C:\laragon\www\req.php on line 59 in C:\laragon\www\sf\economy_integrity_bootstrap.php:10 | ip=::1 | req=0-000000000000008R2J5_2XD5hPdKAFjpAHRpQB0Ln5IKu152XqCBgNAzcUNp6XQh2DsY9dk_O1UHyf
+#0 C:\laragon\www\req.php(59): sf_ei_register_web_bootstrap(NULL)
+#1 {main}
+[2026-12-11 14:01:23] ERROR(2): Undefined variable $db in C:\laragon\www\req.php:59 | ip=::1 | req=0-000000000000008R2J5_2XD5hPdKAFjpAHRpQB0Ln5IKu152XqCBgNAzcUNp6XQh2DsY9dk_O1UHyf
+[2026-12-11 14:01:23] EXCEPTION: sf_ei_register_web_bootstrap(): Argument #1 ($db) must be of type PDO, null given, called in C:\laragon\www\req.php on line 59 in C:\laragon\www\sf\economy_integrity_bootstrap.php:10 | ip=::1 | req=0-000000000000008R2J5_2XD5hPdKAFjpAHRpQB0Ln5IKu152XqCBgNAzcUNp6XQh2DsY9dk_O1UHyf
+#0 C:\laragon\www\req.php(59): sf_ei_register_web_bootstrap(NULL)
+#1 {main}
+[2026-12-11 14:01:33] ERROR(2): Undefined variable $db in C:\laragon\www\req.php:59 | ip=::1 | req=0-000000000000008R2J5_2XD5hPdKAFjpAHRpQB0Ln5IKu152XqCBgNAzcUNp6XQh2DsY9dk_O1UHyf
+[2026-12-11 14:01:33] EXCEPTION: sf_ei_register_web_bootstrap(): Argument #1 ($db) must be of type PDO, null given, called in C:\laragon\www\req.php on line 59 in C:\laragon\www\sf\economy_integrity_bootstrap.php:10 | ip=::1 | req=0-000000000000008R2J5_2XD5hPdKAFjpAHRpQB0Ln5IKu152XqCBgNAzcUNp6XQh2DsY9dk_O1UHyf
+#0 C:\laragon\www\req.php(59): sf_ei_register_web_bootstrap(NULL)
+#1 {main}
+[2026-12-11 14:01:43] ERROR(2): Undefined variable $db in C:\laragon\www\req.php:59 | ip=::1 | req=0-000000000000008R2J5_2XD5hPdKAFjpAHRpQB0Ln5IKu152XqCBgNAzcUNp6XQh2DsY9dk_O1UHyf
+[2026-12-11 14:01:43] EXCEPTION: sf_ei_register_web_bootstrap(): Argument #1 ($db) must be of type PDO, null given, called in C:\laragon\www\req.php on line 59 in C:\laragon\www\sf\economy_integrity_bootstrap.php:10 | ip=::1 | req=0-000000000000008R2J5_2XD5hPdKAFjpAHRpQB0Ln5IKu152XqCBgNAzcUNp6XQh2DsY9dk_O1UHyf
+#0 C:\laragon\www\req.php(59): sf_ei_register_web_bootstrap(NULL)
+#1 {main}
+[2026-12-11 14:01:54] ERROR(2): Undefined variable $db in C:\laragon\www\req.php:59 | ip=::1 | req=0-000000000000008R2J5_2XD5hPdKAFjpAHRpQB0Ln5IKu152XqCBgNAzcUNp6XQh2DsY9dk_O1UHyf
+[2026-12-11 14:01:54] EXCEPTION: sf_ei_register_web_bootstrap(): Argument #1 ($db) must be of type PDO, null given, called in C:\laragon\www\req.php on line 59 in C:\laragon\www\sf\economy_integrity_bootstrap.php:10 | ip=::1 | req=0-000000000000008R2J5_2XD5hPdKAFjpAHRpQB0Ln5IKu152XqCBgNAzcUNp6XQh2DsY9dk_O1UHyf
+#0 C:\laragon\www\req.php(59): sf_ei_register_web_bootstrap(NULL)
+#1 {main}
+[2026-12-11 14:02:04] ERROR(2): Undefined variable $db in C:\laragon\www\req.php:59 | ip=::1 | req=0-000000000000008R2J5_2XD5hPdKAFjpAHRpQB0Ln5IKu152XqCBgNAzcUNp6XQh2DsY9dk_O1UHyf
+[2026-12-11 14:02:04] EXCEPTION: sf_ei_register_web_bootstrap(): Argument #1 ($db) must be of type PDO, null given, called in C:\laragon\www\req.php on line 59 in C:\laragon\www\sf\economy_integrity_bootstrap.php:10 | ip=::1 | req=0-000000000000008R2J5_2XD5hPdKAFjpAHRpQB0Ln5IKu152XqCBgNAzcUNp6XQh2DsY9dk_O1UHyf
+#0 C:\laragon\www\req.php(59): sf_ei_register_web_bootstrap(NULL)
+#1 {main}
+[2026-12-11 14:02:15] ERROR(2): Undefined variable $db in C:\laragon\www\req.php:59 | ip=::1 | req=0-000000000000008R2J5_2XD5hPdKAFjpAHRpQB0Ln5IKu152XqCBgNAzcUNp6XQh2DsY9dk_O1UHyf
+[2026-12-11 14:02:15] EXCEPTION: sf_ei_register_web_bootstrap(): Argument #1 ($db) must be of type PDO, null given, called in C:\laragon\www\req.php on line 59 in C:\laragon\www\sf\economy_integrity_bootstrap.php:10 | ip=::1 | req=0-000000000000008R2J5_2XD5hPdKAFjpAHRpQB0Ln5IKu152XqCBgNAzcUNp6XQh2DsY9dk_O1UHyf
+#0 C:\laragon\www\req.php(59): sf_ei_register_web_bootstrap(NULL)
+#1 {main}
+[2026-12-11 14:02:26] ERROR(2): Undefined variable $db in C:\laragon\www\req.php:59 | ip=::1 | req=0-000000000000008R2J5_2XD5hPdKAFjpAHRpQB0Ln5IKu152XqCBgNAzcUNp6XQh2DsY9dk_O1UHyf
+[2026-12-11 14:02:26] EXCEPTION: sf_ei_register_web_bootstrap(): Argument #1 ($db) must be of type PDO, null given, called in C:\laragon\www\req.php on line 59 in C:\laragon\www\sf\economy_integrity_bootstrap.php:10 | ip=::1 | req=0-000000000000008R2J5_2XD5hPdKAFjpAHRpQB0Ln5IKu152XqCBgNAzcUNp6XQh2DsY9dk_O1UHyf
+#0 C:\laragon\www\req.php(59): sf_ei_register_web_bootstrap(NULL)
+#1 {main}
+[2026-12-11 14:02:37] ERROR(2): Undefined variable $db in C:\laragon\www\req.php:59 | ip=::1 | req=0-000000000000008R2J5_2XD5hPdKAFjpAHRpQB0Ln5IKu152XqCBgNAzcUNp6XQh2DsY9dk_O1UHyf
+[2026-12-11 14:02:37] EXCEPTION: sf_ei_register_web_bootstrap(): Argument #1 ($db) must be of type PDO, null given, called in C:\laragon\www\req.php on line 59 in C:\laragon\www\sf\economy_integrity_bootstrap.php:10 | ip=::1 | req=0-000000000000008R2J5_2XD5hPdKAFjpAHRpQB0Ln5IKu152XqCBgNAzcUNp6XQh2DsY9dk_O1UHyf
+#0 C:\laragon\www\req.php(59): sf_ei_register_web_bootstrap(NULL)
+#1 {main}
+[2026-12-11 14:03:37] ERROR(2): Undefined variable $db in C:\laragon\www\req.php:59 | ip=::1 | req=0-000000000000008R2J5_2XD5hPdKAFjpAHRpQB0Ln5IKu152XqCBgNAzcUNp6XQh2DsY9dk_O1UHyf
+[2026-12-11 14:03:37] EXCEPTION: sf_ei_register_web_bootstrap(): Argument #1 ($db) must be of type PDO, null given, called in C:\laragon\www\req.php on line 59 in C:\laragon\www\sf\economy_integrity_bootstrap.php:10 | ip=::1 | req=0-000000000000008R2J5_2XD5hPdKAFjpAHRpQB0Ln5IKu152XqCBgNAzcUNp6XQh2DsY9dk_O1UHyf
+#0 C:\laragon\www\req.php(59): sf_ei_register_web_bootstrap(NULL)
+#1 {main}
+[2026-12-11 14:04:38] ERROR(2): Undefined variable $db in C:\laragon\www\req.php:59 | ip=::1 | req=0-000000000000008R2J5_2XD5hPdKAFjpAHRpQB0Ln5IKu152XqCBgNAzcUNp6XQh2DsY9dk_O1UHyf
+[2026-12-11 14:04:38] EXCEPTION: sf_ei_register_web_bootstrap(): Argument #1 ($db) must be of type PDO, null given, called in C:\laragon\www\req.php on line 59 in C:\laragon\www\sf\economy_integrity_bootstrap.php:10 | ip=::1 | req=0-000000000000008R2J5_2XD5hPdKAFjpAHRpQB0Ln5IKu152XqCBgNAzcUNp6XQh2DsY9dk_O1UHyf
+#0 C:\laragon\www\req.php(59): sf_ei_register_web_bootstrap(NULL)
+#1 {main}
+[2026-12-11 14:05:38] ERROR(2): Undefined variable $db in C:\laragon\www\req.php:59 | ip=::1 | req=0-000000000000008R2J5_2XD5hPdKAFjpAHRpQB0Ln5IKu152XqCBgNAzcUNp6XQh2DsY9dk_O1UHyf
+[2026-12-11 14:05:38] EXCEPTION: sf_ei_register_web_bootstrap(): Argument #1 ($db) must be of type PDO, null given, called in C:\laragon\www\req.php on line 59 in C:\laragon\www\sf\economy_integrity_bootstrap.php:10 | ip=::1 | req=0-000000000000008R2J5_2XD5hPdKAFjpAHRpQB0Ln5IKu152XqCBgNAzcUNp6XQh2DsY9dk_O1UHyf
+#0 C:\laragon\www\req.php(59): sf_ei_register_web_bootstrap(NULL)
+#1 {main}
+[2026-12-11 14:10:39] ERROR(2): Undefined variable $db in C:\laragon\www\req.php:59 | ip=::1 | req=0-000000000000008R2J5_2XD5hPdKAFjpAHRpQB0Ln5IKu152XqCBgNAzcUNp6XQh2DsY9dk_O1UHyf
+[2026-12-11 14:10:39] EXCEPTION: sf_ei_register_web_bootstrap(): Argument #1 ($db) must be of type PDO, null given, called in C:\laragon\www\req.php on line 59 in C:\laragon\www\sf\economy_integrity_bootstrap.php:10 | ip=::1 | req=0-000000000000008R2J5_2XD5hPdKAFjpAHRpQB0Ln5IKu152XqCBgNAzcUNp6XQh2DsY9dk_O1UHyf
+#0 C:\laragon\www\req.php(59): sf_ei_register_web_bootstrap(NULL)
+#1 {main}

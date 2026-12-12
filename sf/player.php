@@ -1,0 +1,718 @@
+<?php
+
+//other players, with stats, SMOrc, achievements, desc, mount, guild, etc...
+class Player extends Entity{	
+	public $data;
+	public $equip = array();
+	public $dollEquip = array();
+	/** DB'de `slot < 0` kalmis esya var mi? setPlayerData() isaretler,
+	 *  Account::__construct() gorunce repairOrphanItemSlots() cagirir. */
+	public $hasOrphanItemSlots = false;
+	
+	public $fortress;
+	
+	function __construct($playerData, $items){
+		$this->setPlayerData($playerData, $items);
+	}
+	
+	public function setPlayerData($playerData, $items){
+		$this->data = $playerData;
+		$this->ID = $playerData['ID'];
+
+		$this->class = $playerData['class'];
+		$this->lvl = $playerData['lvl'];
+
+		// Fortress - Greg
+		$sql = "SELECT * FROM fortress WHERE owner='{$this->ID}'";
+		$qry = $GLOBALS['db']->prepare($sql);
+		$qry->execute();
+		$this->fortress = $qry->fetch(PDO::FETCH_ASSOC);
+		if (!$this->fortress) {
+			$this->fortress = array_fill(0, 12, 0); // Default building levels b0-b11
+			for($i=0; $i<12; $i++) $this->fortress['b'.$i] = 0;
+			for($i=1; $i<=3; $i++) { $this->fortress['u'.$i] = 0; $this->fortress['ul'.$i] = 0; $this->fortress['uttime'.$i] = 0; }
+			$this->fortress['wood'] = 0;
+			$this->fortress['stone'] = 0;
+			$this->fortress['forthonor'] = 0;
+			$this->fortress['enemyid'] = 0;
+		}
+		
+		$this->baseStats = [
+			"str" => $playerData['str'],
+			"dex" => $playerData['dex'],
+			"int" => $playerData['intel'],
+			"wit" => $playerData['wit'],
+			"luck" => $playerData['luck']];
+
+		if($items === false)
+			$items = [];
+
+		//shops, backpacks for subclass, player class won't recive any other slots than equip
+		foreach($items as $item){
+			if ($item["slot"] > 1000)
+				continue;
+			/* ★ YETIM SATIR TESPITI (2026-08-09). `slot < 0` olan esya, asagidaki
+			   else dalinda "canta" sayilir ve `Item` yuvayi -1 hesaplar; bu da
+			   `getPlayerSave()` icinde ekipman 9. yuvasiyla CARPISIR
+			   (bkz. oradaki not). Burada yalnizca isaretliyoruz — onarimi
+			   `Account::repairOrphanItemSlots()` yapiyor. Ek sorgu maliyeti yok:
+			   satirlar zaten okunmus durumda. */
+			if ((int)$item["slot"] < 0) {
+				$this->hasOrphanItemSlots = true;
+				continue;
+			}
+			if($item['slot'] >= 100){
+				$this->fortressBackpack[] = new Item($item, $this->class);
+			}else if($item['slot'] >= 80 && $item['slot'] < 90){
+				$this->dollEquip[] = new Item($item, $this->class);
+			}else if($item['slot'] >= 50){
+				$owner = floor($item['slot']/10)-5;
+				$this->copycatEquip[$owner][] = new Item($item, $this->class);
+			}else if($item['slot'] >= 20){
+				$this->shops[] = new Item($item, $this->class);
+			}else if($item['slot'] >= 10){
+				$item =  new Item($item, $this->class);
+				$this->equip[] = $item;
+				/*
+				if($item->type == 1)
+					$this->weapon = $item;
+				else if($item->type == 2)
+					$this->shield = $item;
+				*/
+				
+				if($this->class != 4) { // Warrior, Mage, Hunter 
+					if($item->type == 1)
+						$this->weapon = $item;
+					else if($item->type == 2)
+						$this->shield = $item;
+					
+				}else if($item->type == 1) { // Assassins
+					if($item->slot != 9)
+						$this->weapon = $item;
+					else
+						$this->sec_weapon = $item;
+				}
+				
+			}else{
+				$this->backpack[] = new Item($item, $this->class);
+			}
+		}
+
+		//set this->dmg && this->block
+		//if class = rouge, block = 50%
+		if($this->class == 1){ // Warrior
+			//TODO: get shield block
+			if(isset($this->shield))
+				$this->block = 25;
+		}else if($this->class == 3){ // Hunter
+			$this->block = 50;
+		}else if($this->class == 4){ // Assassin
+			$this->block = 50;
+		}else{ // Magician
+			$this->block = 0; 
+		}
+		$mainStat = self::getMainStatNameForClass($this->class);
+
+
+
+		if($weapon = $this->getWeapon()){
+			$dmgStat = $this->getTotalStats()[$mainStat];
+
+			//dla pewnosci
+			if (!isset($this->data['guild_portal'])) $this->data['guild_portal'] = 0;
+			$portal = is_numeric($this->data['guild_portal']) ? 1 + ($this->data['guild_portal'] / 100) : 1;
+
+			$this->dmg_min = floor($weapon->raw['dmg_min'] * (1 + $dmgStat/10) * $portal);
+			$this->dmg_max = floor($weapon->raw['dmg_max'] * (1 + $dmgStat/10) * $portal);
+		}else{
+			//default dmg without weapon 1-2
+			$dmgStat = $this->getTotalStats()[$mainStat];
+			$this->dmg_min = floor(1 + $dmgStat/10);
+			$this->dmg_max = floor(2 * (1 + $dmgStat/10));
+
+		}
+		
+		// Assassins second damage
+		if($this->class == 4) {
+			if($secWeapon = $this->getSecondWeapon()){
+				$dmgStat = $this->getTotalStats()[$mainStat];
+				$portal = is_numeric($this->data['guild_portal']) ? 1 + ($this->data['guild_portal'] / 100) : 1;
+
+				$this->sec_dmg_min = floor($secWeapon->raw['dmg_min'] * (1 + $dmgStat/10) * $portal);
+				$this->sec_dmg_max = floor($secWeapon->raw['dmg_max'] * (1 + $dmgStat/10) * $portal);
+			}else{
+				$this->sec_dmg_min = $this->dmg_min;
+				$this->sec_dmg_max = $this->dmg_max;
+			}
+		}	
+		
+		// var_dump($this->dmg_min);
+
+		parent::NewEntity();
+
+		// HP handling:
+		// - potion 14 stays in getTotalStats() and boosts constitution like the client/account screen
+		// - potion 16 is the real HP multiplier (+35%)
+		// - portal bonus is applied once to HP after base HP was built from total stats
+		$hpMultiplier = 1.0;
+
+		if(isset($this->data['portal']) && is_numeric($this->data['portal']) && (float)$this->data['portal'] > 0){
+			$hpMultiplier *= (1 + ((float)$this->data['portal'] / 100));
+		}
+
+		for($i = 1; $i <= 3; $i++){
+			if($this->data['potion_dur'.$i] > $GLOBALS["CURRTIME"]){
+				$type = (int)$this->data['potion_type'.$i];
+				if($type === 16){
+					$hpMultiplier *= 1.35;
+				}
+			}
+		}
+
+		$this->maxHp = (int)round($this->maxHp * $hpMultiplier);
+		$this->hp = $this->maxHp;
+		
+		//By Jack
+		//Underworld gladiator trainer bonus
+		$uw = new Underworld($this->ID);
+		if($uw->haveIt)
+		{
+			$this->crit_bonus = $uw->getGladiatorBonus();
+			
+		}else{
+			$this->crit_bonus = 0;
+		}
+	}
+
+	public function getLookatSave(){
+		$ret = [];
+		for($i = 0; $i < 258; $i++)
+			$ret[] = 0;
+		//need 258 indexes or won't display, last is empty (afaik)
+		$ret[] = "";
+
+
+		//guild id
+		$ret[161] = $this->data['guild'];
+		
+		// UID
+		$ret[0] = $this->data['ID'];
+		
+		//lvl
+		$ret[2] = 65536 + $this->data['lvl'];
+		//exp
+		$ret[3] = $this->data['exp'];
+		
+		if($this->data['expType'] == '1')
+			$ret[3] *= 1000000000;
+		
+		//required exp
+		$ret[4] = Player::getExp($this->data['lvl'] - 1);
+		
+		// honor
+		$ret[5] = $this->data['honor'];
+		
+		/* ═══ [167] = client `Player.SpecialFlags` — BIT MASKESI ═══════════════════
+		   Golden frame: `HasGoldFrame = SpecialFlags & 32` (wasm
+		   `Player_get_HasGoldFrame`), sunucu tarafinda `gframe << 5` olarak yaziliyor.
+
+		   ★ BIT 512 = DOGRULAMA ROZETI (2026-08-15, kullanici istegi: "sadece admine,
+		     RoadPVP Admin yazsin"). Baskasinin profiline bakildiginda alt siradaki
+		     ikon cubugunda mavi tik olarak cikar.
+		     KANIT (wasm, tahmin yok) — `CharacterStatsScreen_SetPlayerButtons`:
+		         call  Player_get_SpecialFlags
+		         i32.const 512 / i32.const 512      ; (SpecialFlags & 512) == 512
+		         call  PlayerIconBar_UpdateCreator
+		     Rozet cubugu `PlayerIconBar`: Rank · Album · Mount · Creator · Potions ·
+		     Hourglass — SABIT slotlu, bos/genel amacli slot YOK. Kum saati yalniz
+		     KENDI profilinde cizilir, o yuzden baskasinda o slot bos gorunur.
+
+		   ⚠️ IKON ISTEMCIDE GOMULU (mavi tik) — degistirilemez. Bizde olan iki sey:
+		     · KIMIN alacagi (bu satir),
+		     · tooltip METNI: dil paketi anahtari `character_verification_tooltip`.
+		       21 dil dosyasinda "RoadPVP Admin" yapildi (scratchpad/_lang_set_key.php).
+		   ⚠️ TEK ROZET / TEK METIN: bit'i alan herkes ayni ikonu ve ayni yaziyi gorur.
+		     Ayrica bir "Content Creator" rozeti AYNI ANDA mumkun degil.
+
+		   ⚠️ CAKISMA UYARISI: `32 * gframe` gframe >= 16 olursa 512 bitini KENDI
+		     BASINA tasir ve rozet yanlislikla herkeste cikar. Olculdu (2026-08-15):
+		     kullanimdaki tek degerler 0 ve 1 → guvenli. Yeni cerceve eklenirken
+		     gframe 16'yi ASMAMALI, yoksa burasi ayri bir alana tasinmali. */
+		$ret[167] = 32 * $this->data['gframe'];
+		if ((int) ($this->data['perm'] ?? 0) >= 1) {
+			$ret[167] |= 512;
+		}
+		
+		//rank by Greg
+		$rank = $GLOBALS['db']->query("SELECT Count(*) as `rank` FROM players WHERE honor > ".$this->data['honor']);
+		$rank = $rank->fetch(PDO::FETCH_ASSOC)['rank'] + 1;
+		$ret[6] = $rank;
+
+		$ret[20] = $this->data['class'];
+		$face = explode(",", $this->data['face']);
+		for($i = 0; $i < 9; $i++)
+			$ret[8 + $i] = $face[$i];
+
+		$ret[17] = $this->data['portrait'] * -1;
+
+		//race, gender
+		$ret[18] = $this->data['race'];
+		$ret[19] = $this->data['gender'];
+
+		//base stats
+		$ret[21] = $this->baseStats['str'];
+		$ret[22] = $this->baseStats['dex'];
+		$ret[23] = $this->baseStats['int'];
+		$ret[24] = $this->baseStats['wit'];
+		$ret[25] = $this->baseStats['luck'];
+
+		//stats equip
+		$equipStats = $this->getEquipStats();
+		
+		// Fortress data by Greg
+		
+		// Attack reward
+		$reward = $this->getFortressEnemyReward();
+		$ret[228] = $reward[0]; // Enemy win - wood
+		$ret[229] = $reward[1]; // Enemy win - stone
+		
+		/* ═══ DÜŞMAN ORDUSU SAYILARI — İKİ BİRİM TEK SLOTA PAKETLİ ═══════════════
+		   Kullanıcı bildirimi 2026-08-15: *"Fortress attacklarında okçular ve
+		   mageler görünmüyor."*
+
+		   ★ KANIT (tahmin değil) — `playerlookatDataType` [MessageOrder] öznitelikleri
+		     (`php scratchpad/il2cpp_attrs.php … order "playerlookatDataType"`):
+		         fortressunits1        → 230  [DÜŞÜK 16]
+		         fortressunits2        → 230  [YÜKSEK 16]
+		         fortressunits3        → 231  [DÜŞÜK 16]
+		         fortressunitsinqueue1 → 231  [YÜKSEK 16]
+		     Yani 230 ve 231 birer 32-bit slot ve HER BİRİ İKİ ALAN taşıyor.
+
+		   ★ HANGİ BİRİM HANGİSİ — çapraz kanıt: KENDİ kalemiz doğru görünüyor ve
+		     `Account::getPlayerSave()` şöyle yazıyor (aynı alanlar, 547/548):
+		         $ret[547] = u1 + u3 * 65536;   // units1=asker  · units2=OKÇU
+		         $ret[548] = u2 + ut1 * 65536;  // units3=MAGE   · queue1=asker kuyruğu
+		     ⇒ istemci: units1 = asker · units2 = okçu · units3 = mage.
+
+		   ⛔ ESKİ HAL üç ayrı hata yapıyordu:
+		     · `$ret[230] = u3` düz int → units1(asker) = okçu sayısı, ve
+		       units2 (YÜKSEK 16) hiç yazılmadığı için **OKÇU HEP 0 → panel yok**.
+		     · `$ret[231] = u2` → units3(mage) doğru düşüyordu ama kuyruk alanı 0.
+		     · `$ret[224] = u1` → 224, `fortressbuildinglevel` (208-227) aralığının
+		       İÇİNDE: asker sayısı BİNA SEVİYESİ slotuna yazılıyordu (bina 16).
+		       Asker sayısı ise doğru yerine hiç ulaşmıyordu.
+
+		   ⚠️ `u1..u3` tinyint (0-255), `ut1` de öyle → yüksek 16 bit taşması yok. */
+		$ret[230] = (int) $this->fortress['u1'] + ((int) $this->fortress['u3'] * 65536);
+		$ret[231] = (int) $this->fortress['u2'] + ((int) ($this->fortress['ut1'] ?? 0) * 65536);
+		
+		// Fortress buildings data
+		$ret[208] = $this->fortress['b0'];
+		$ret[209] = $this->fortress['b1'];
+		$ret[210] = $this->fortress['b2'];
+		$ret[211] = $this->fortress['b3'];
+		$ret[212] = $this->fortress['b4'];
+		$ret[213] = $this->fortress['b5'];
+		$ret[214] = $this->fortress['b6'];
+		$ret[215] = $this->fortress['b7'];
+		$ret[216] = $this->fortress['b8'];
+		$ret[217] = $this->fortress['b9'];
+		$ret[218] = $this->fortress['b10'];
+		$ret[219] = $this->fortress['b11'];
+		
+		
+
+		$ret[26] = $equipStats['str'];
+		$ret[27] = $equipStats['dex'];
+		$ret[28] = $equipStats['int'];
+		$ret[29] = $equipStats['wit'];
+		$ret[30] = $equipStats['luck'];
+
+		// var_dump($this->equip);
+		foreach($this->equip as $item){
+			$slot = ($item->raw['slot'] - 10) * 12;
+			// $slot = 1*12;
+			$itemSave = $item->getSave();
+			for($i = 0; $i < 12; $i++)
+				$ret[39 + $slot + $i] = $itemSave[$i];
+		}
+
+
+
+		$ret[159] = ($this->data['tower'] * 65536) + $this->data['mount'];
+
+
+		//album
+		if($this->hasAlbum())
+			$ret[163] = 10000 + $this->data['album'];
+
+		//armor
+		// $ret[168] = 3705;
+
+		//dps range
+		if($weapon = $this->getWeapon()){
+			$ret[169] = $weapon->raw['dmg_min'];
+			$ret[170] = $weapon->raw['dmg_max'];
+		}else{
+			$ret[169] = 1;
+			$ret[170] = 2;
+		}
+		
+		// Invite
+		$ret[205] = $this->data["noinv"];
+
+
+		//pots
+		for($i = 1; $i <= 3; $i++){
+			if($this->data['potion_dur'.$i] > $GLOBALS["CURRTIME"]){
+				$type = (int)$this->data['potion_type'.$i];
+				$percent = self::getPotionPercentForType($type);
+				$ret[193 + $i] = $type;
+				// $ret[495 + $i] = $this->data['potion_dur'.$i];
+				$ret[199 + $i] = $percent;
+				if($type < 16 && $percent > 0){
+					$stat = ($type - 1) % 5;
+					$statValue = $ret[21 + $stat] + $ret[26 + $stat];
+					$ret[26 + $stat] += (int)ceil($statValue * $percent / 100) + 1;
+				}
+			}
+		}
+
+		//portal bonuses
+		$ret[252] = intval(((int)$this->data['portal'] * 256 + (int)$this->data['guild_portal']) * 65536);
+
+		return join("/", $ret);
+	}
+
+	public function getFightHeader(){
+		$ret = [];
+		for($i = 0; $i <=46; $i++)
+			$ret[] = 0;
+
+		$ret[47] = "";
+
+		$ret[0] = $this->data['ID'];
+		$ret[1] = $this->data['name'];
+		$ret[2] = $this->lvl;
+		//max hp
+		$ret[3] = $this->maxHp;
+
+		//hp at start of fight (use for guild fights etc, will see)
+		$ret[4] = $this->hp;
+
+		//total stats
+		$stats = $this->getTotalStats();
+		$ret[5] = $stats['str'];
+		$ret[6] = $stats['dex'];
+		$ret[7] = $stats['int'];
+		$ret[8] = $stats['wit'];
+		$ret[9] = $stats['luck'];
+
+		//face
+		$face = explode(",", $this->data['face']);	
+		for($i = 0; $i < 9; $i++)
+			$ret[10 + $i] = $face[$i];
+
+		$ret[19] = $this->data['portrait'] * -1;
+
+		$ret[20] = $this->data['race'];
+		$ret[21] = $this->data['gender'];
+		//class?? not sure, value was 1 originaly
+		$ret[22] = $this->class;
+
+		//weapon and shield bellow
+		if(isset($this->weapon)){
+			$ret[23] = 1;
+			$ret[24] = $this->weapon->raw['item_id'];
+			$ret[25] = $this->weapon->raw['dmg_min'];
+			$ret[26] = $this->weapon->raw['dmg_max'];
+			$ret[27] = $this->weapon->raw['a1'];
+			$ret[28] = $this->weapon->raw['a2'];
+			$ret[29] = $this->weapon->raw['a3'];
+			$ret[30] = $this->weapon->raw['a4'];
+			$ret[31] = $this->weapon->raw['a5'];
+			$ret[32] = $this->weapon->raw['a6'];
+			$ret[33] = $this->weapon->raw['value_silver'];
+			$ret[34] = $this->weapon->raw['value_mush'];
+		}
+		
+		// Fix for Bard Instrument Animation
+		if ($this->class == 9) {
+			$mask = isset($this->data['mask_type']) ? (int)$this->data['mask_type'] : 1;
+			if ($mask < 1) $mask = 1;
+			// 65536 - 50 - mask_type (e.g. 1 -> 65485)
+			$ret[23] = 65536 - 50 - $mask;
+		}
+		if(isset($this->shield)){
+			$ret[35] = 2;
+			$ret[36] = $this->shield->raw['item_id'];
+			$ret[37] = $this->shield->raw['dmg_min'];
+			$ret[38] = $this->shield->raw['dmg_max'];
+			$ret[39] = $this->shield->raw['a1'];
+			$ret[40] = $this->shield->raw['a2'];
+			$ret[41] = $this->shield->raw['a3'];
+			$ret[42] = $this->shield->raw['a4'];
+			$ret[43] = $this->shield->raw['a5'];
+			$ret[44] = $this->shield->raw['a6'];
+			$ret[45] = $this->shield->raw['value_silver'];
+			$ret[46] = $this->shield->raw['value_mush'];
+		}
+		if(isset($this->sec_weapon)){ // Assassin 2nd weapon
+			$ret[35] = 1;
+			$ret[36] = $this->sec_weapon->raw['item_id'];
+			$ret[37] = $this->sec_weapon->raw['dmg_min'];
+			$ret[38] = $this->sec_weapon->raw['dmg_max'];
+			$ret[39] = $this->sec_weapon->raw['a1'];
+			$ret[40] = $this->sec_weapon->raw['a2'];
+			$ret[41] = $this->sec_weapon->raw['a3'];
+			$ret[42] = $this->sec_weapon->raw['a4'];
+			$ret[43] = $this->sec_weapon->raw['a5'];
+			$ret[44] = $this->sec_weapon->raw['a6'];
+			$ret[45] = $this->sec_weapon->raw['value_silver'];
+			$ret[46] = $this->sec_weapon->raw['value_mush'];
+		}
+		return join("/", $ret);
+	}
+
+	public function getName(){
+		return $this->data['name'];
+	}
+
+	public function getWeapon(){
+		foreach($this->equip as $item)
+			if($item->type == 1)
+				return $item;
+	}
+
+	public function getShield(){
+		foreach($this->equip as $item)
+			if($item->type == 2)
+				return $item;
+	}
+	
+	public function getSecondWeapon(){
+		$wep = $this->getWeapon();
+		$slot = 0;
+		if(isset($wep) && isset($wep->slot))
+			$slot = $wep->slot;
+		
+		foreach($this->equip as $item)
+			if($item->type == 1 && $item->slot == 9 && $item->slot != $slot)
+				return $item;
+	}
+
+	public function getEquipStats(){
+		$stats = [
+		"str" => "0",
+		"dex" => "0",
+		"int" => "0",
+		"wit" => "0",
+		"luck" => "0"];
+
+		foreach($this->equip as $item){
+			$itemStats = $item->stats;
+
+			$stats['str'] += $itemStats['str'];
+			$stats['dex'] += $itemStats['dex'];
+			$stats['int'] += $itemStats['int'];
+			$stats['wit'] += $itemStats['wit'];
+			$stats['luck'] += $itemStats['luck'];
+		}
+
+		return $stats;
+	}
+
+	protected static function getPotionPercentForType($type){
+		$type = (int)$type;
+
+		if($type >= 1 && $type <= 5)
+			return 10;
+		if($type >= 6 && $type <= 10)
+			return 15;
+		if($type >= 11 && $type <= 15)
+			return 25;
+		if($type === 16)
+			return 35;
+
+		return 0;
+	}
+
+	protected static function getPotionStatNameForType($type){
+		$type = (int)$type;
+		if($type < 1 || $type > 15)
+			return null;
+
+		$statNames = ['str', 'dex', 'int', 'wit', 'luck'];
+		return $statNames[($type - 1) % 5];
+	}
+
+	/** Base + equipment + potions, before percentage bonuses (premium, Mystic). */
+	public function getTotalStatsBeforePercent(){
+		$stats = $this->baseStats;
+		$equipStats = $this->getEquipStats();
+
+		$stats['str'] += $equipStats['str'];
+		$stats['dex'] += $equipStats['dex'];
+		$stats['int'] += $equipStats['int'];
+		$stats['wit'] += $equipStats['wit'];
+		$stats['luck'] += $equipStats['luck'];
+
+		for($i = 1; $i <= 3; $i++){
+			if($this->data['potion_dur'.$i] > $GLOBALS["CURRTIME"]){
+				$type = (int)$this->data['potion_type'.$i];
+				$statName = self::getPotionStatNameForType($type);
+				$percent = self::getPotionPercentForType($type);
+
+				if($statName !== null && $percent > 0){
+					$stats[$statName] += (int)ceil($stats[$statName] * $percent / 100) + 1;
+				}
+			}
+		}
+		return $stats;
+	}
+
+	/**
+	 * Percentage stat multiplier for this player: premium (+10%) and Mystic
+	 * `base_stats`. Exactly 1.0 when neither applies.
+	 */
+	public function getPercentStatMultiplier(){
+		$mult = 1.0;
+		if (function_exists('sf_premium_stat_mult')) {
+			$mult *= max(1.0, (float) sf_premium_stat_mult($this->data));
+		}
+		/* ★ MYSTIC LEVEL `base_stats`: applied here (not only inside a fight) so
+		   it shows on the character screen, raises HP and counts in every fight,
+		   for both attacker and defender. */
+		if (function_exists('gm_bonus') && !empty($this->data['ID'])) {
+			$pct = (float) gm_bonus($this->data, 'base_stats');
+			if ($pct > 0) $mult *= 1.0 + ($pct / 100.0);
+		}
+		/* ★ LEGENDARY SETS (sf/item_sets.php): + % attributes for wearing several
+		   pieces of one set. Read from the equipment already loaded here, so the
+		   character screen updates as soon as a piece is put on or taken off. */
+		$setPct = $this->getSetBonus()['stats'];
+		if ($setPct > 0) $mult *= 1.0 + ($setPct / 100.0);
+		return $mult;
+	}
+
+	/** Bonus of the legendary sets this player wears: ['stats' => %, 'damage' => %]. */
+	public function getSetBonus(){
+		if (!function_exists('sf_sets_bonus_for_items')) require_once __DIR__ . '/item_sets.php';
+		return sf_sets_bonus_for_items($this->equip);
+	}
+
+	public function getTotalStats(){
+		$stats = $this->getTotalStatsBeforePercent();
+		/* ★ Guild Camp "Armory": + % attributes of equipped items. Added here (not in
+		   getTotalStatsBeforePercent) so the character screen shows it in the bonus column. */
+		if (!empty($this->data['ID'])) {
+			if (!function_exists('sf_camp_bonus')) require_once __DIR__ . '/guild_camp.php';
+			$__armory = sf_camp_bonus($this->data, 'item_stats');
+			if ($__armory > 0) {
+				$__eq = $this->getEquipStats();
+				foreach (['str', 'dex', 'int', 'wit', 'luck'] as $__s) {
+					$stats[$__s] += (int) floor(((int) ($__eq[$__s] ?? 0)) * $__armory / 100);
+				}
+			}
+		}
+		$m = $this->getPercentStatMultiplier();
+		if ($m > 1.0) {
+			foreach (['str', 'dex', 'int', 'wit', 'luck'] as $__s) {
+				$stats[$__s] = (int) floor($stats[$__s] * $m);
+			}
+		}
+		return $stats;
+	}
+
+	public function hasAlbum(){
+		//return isset($this->album);
+		return $this->data['album'] >= 0 ? true : false;
+	}
+	
+	public function fortressAttackLevels($imp = true) {
+		//return '153/104/105/106';
+		// Fortifications/Soldier/Archer/Mage
+		
+		$fort = Fortress::unitStats(4, $this->fortress['b11'])[2];
+		
+		$sold = Fortress::unitStats(1, $this->fortress['ul1'])[2];
+		
+		$arc = Fortress::unitStats(3, $this->fortress['ul3'])[2];
+
+		$mage = Fortress::unitStats(2, $this->fortress['ul2'])[2];
+		
+		$data = [$fort, $arc, $mage, $sold];
+		
+		if ($imp)
+			$data = implode('/', $data);
+		
+		return $data;
+	}
+	
+	public function getFortressEnemyReward() {
+		// sync with 10% plunder logic
+		$wood = floor($this->fortress['wood'] * 1 / 10);
+		$stone = floor($this->fortress['stone'] * 1 / 10);
+		
+		return array($wood, $stone);
+	}
+	
+	// Unlimited lvls by Greg
+	public static function getExp($lvl)
+	{
+		$exp = [400,900,1400,1800,2200,2890,3580,4405,5355,6435,7515,8925,10335,11975,13715,15730,17745,20250,22755,25620,28660,32060,35460,39535,43610,48155,52935,58260,63585,69760,75935,82785,89905,97695,105485,114465,123445,133260,143425,154545,165665,178210,190755,204430,218540,233785,249030,266140,283250,301715,320685,341170,361655,384360,407065,431545,456650,483530,510410,540065,569720,601435,633910,668670,703430,741410,779390,819970,861400,905425,949450,997485,1045520,1096550,1148600,1203920,1259240,1319085,1378930,1442480,1507225,1575675,1644125,1718090,1792055,1870205,1949685,2033720,2117755,2208040,2298325,2393690,2490600,2592590,2694580,2803985,2913390,3028500,3145390,3268435,3391480,3522795,3654110,3792255,3932345,4079265,4226185,4382920,4539655,4703955,4870500,5045205,5219910,5405440,5590970,5785460,5982490,6188480,6394470,6613125,6831780,7060320,7291640,7533530,7775420,8031275,8287130,8554570,8825145,9107305,9389465,9687705,9985945,10296845,10611275,10939230,11267185,11612760,11958335,12318585,12682650,13061390,13440130,13839160,14238190,14653230,15072545,15508870,15945195,16403485,16861775,17338505,17819980,18319895,18819810,19344795,19869780,20414715,20964770,21536005,22107240,22705735,23304230,23925545,24552535,25202340,25852145,26532725,27213305,27918540,28630050,29367610,30105170,30875945,31646720,32445505,33251010,34084530,34918050,35789075,36660100,37561220,38469755,39410080,40350405,41330960,42311515,43326065,44348735,45405405,46462075,47563900,48665725,49804020,50951005,52136360,53321715,54555530,55789345,57064175,58348500,59673840,60999180,62378435,63757690,65180715,66614100,68093535,69572970,71110105,72647240,74233350,75830465,77476555,79122645,80832985,82543325,84305910,86080505,87909870,89739235,91636870,93534505,95490375,97459260,99486380,101513500,103616290,105719080,107883715,110062180,112305475,114548770,116872700,119196630,121589225,123996780,126473000,128949220,131514215,134079210,136717090,139371155,142101400,144831645,147656105,150480565,153385655,156307860,159310695,162313530,165420140,168526750,171718645,174929030,178228565,181528100,184937365,188346630,191849945,195373130,198990370,202607610,206345275,210082940,213920015,217778100,221739815,225701530,229790630,233879730,238078150,242299140,246629445,250959750,255429090,259898430,264482960,269091720,273820565,278549410,283425105,288300800,293302740,298330180,303483865,308637550,313951595,319265640,324712695,330187105,335799860,341412615,347193920,352975225,358901970,364857940,370959350,377060760,383345695,389630630,396068325,402536785,409164155,415791525,422612215,429432905,436420230,443440385,450627180,457813975,465210300,472606625,480177945,487784290,495572280,503360270,511368340,519376410,527574890,535810100,544235725,552661350,561325655,569989960,578853765,587756750,596866840,605976930,615337095,624697260,634274025,643892430,653727435,663562440,673667980,683773520,694105920,704481995,715093150,725704305,736599015,747493725,758634285,769821230,781254025,792686820,804425165,816163510,828158780,840203305,852514095,864824885,877455675,890086465,902995095,915995220,929193185,942431150,956014120,969597090,983470400,997398375,1011626725,1025885075,1040443405,1055031735,1069933505,1084893105,1100166150,1115439195,1131099560,1146759925,1162747145,1178794835,1195180710,1211566585,1228357310,1245148035,1262290985,1279497900,1297057040,1314616180,1332609455,1350602730,1368963280,1387391470,1406199095,1425006720,1444267210,1463527700,1483183310,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1500000000,1326.41651794062479E+17,100];
+		
+		$lvl = max(0, (int)$lvl);
+		if($lvl <= 999){
+			return (int)$exp[$lvl];
+		}
+
+		/*
+		 * Client XP alanlari signed 32-bit oldugu icin 1000+ gereksinimleri
+		 * 2 milyarin altinda tutulur. Eski 1-1000 dengesi aynen korunur;
+		 * 1001-10000 arasinda gereksinim 1.5B'den 2B'ye monoton artar.
+		 * Quest formulu seviyeyi paydada kullandigindan yuksek seviyelerde
+		 * ilerleme de kademeli olarak zorlasir.
+		 */
+		$start = 1500000000;
+		$end = 2000000000;
+		$progress = min(1.0, max(0.0, ($lvl - 999) / 9000));
+		$ret = (int)round($start + (($end - $start) * pow($progress, 1.35)));
+
+		return max($start, min($end, $ret));
+	}
+	
+	// By Jack
+	// No weapon
+	public function getFist($second = false){
+		$item = [
+		"type" => 0,
+		"item_id" => 0,
+		"dmg_min" => 0,
+		"dmg_max" => 0,
+		"a1" => 0,
+		"a2" => 0,
+		"a3" => 0,
+		"a4" => 0,
+		"a5" => 0,
+		"a6" => 0,
+		"value_silver" => 0,
+		"value_mush" => 0,
+		"slot" => 0
+		];
+		
+		if(!$second) {
+			$item["dmg_min"] = $this->dmg_min;
+			$item["dmg_max"] = $this->dmg_max;
+			$item["slot"] = 18;
+		} else {
+			$item["dmg_min"] = $this->sec_dmg_min;
+			$item["dmg_max"] = $this->sec_dmg_max;
+			$item["slot"] = 19;
+		}
+		
+		return new Item($item, $this->class);
+	}	
+}
+
+?>

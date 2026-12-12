@@ -1,0 +1,14 @@
+{
+    "version": 1,
+    "settings": {
+        "questMushEventAmount": 1,
+        "tavernQuestHardGoldCap": 200000000
+    },
+    "shop": {},
+    "mystic": {},
+    "editors": [
+        "1:1000001502"
+    ],
+    "updated_at": 1796993562,
+    "updated_by": "1:1000001502 AVIRA"
+}
