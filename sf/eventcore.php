@@ -162,6 +162,47 @@ function sf_event_on(string $name): bool
 	return isset($map[$name]) && sf_event_active($map[$name]);
 }
 
+// null means use the server schedule. Zero is an explicit no-events override.
+function sf_tavern_event_bits(array $bits): int
+{
+	$known = sf_event_display_map();
+	$mask = 0;
+	foreach ($bits as $bit) {
+		if ((!is_string($bit) && !is_int($bit)) || !isset($known[$bit])) {
+			throw new InvalidArgumentException('Unknown Tavern event.');
+		}
+		$mask |= 1 << (int)$bit;
+	}
+	return $mask;
+}
+
+function sf_tavern_override(PDO $db): ?int
+{
+	$value = sfSettingGet($db, 'tavern_event_mask', 'auto');
+	if (!is_string($value) || !ctype_digit($value)) return null;
+	$mask = (int)$value;
+	$allowed = sf_tavern_event_bits(array_keys(sf_event_display_map()));
+	return ($mask & ~$allowed) === 0 ? $mask : null;
+}
+
+function sf_apply_tavern_override(int $mask): void
+{
+	// Manual combinations use the same multipliers as the existing daily presets.
+	// The client reads the individual flags from tavernspecialsub.
+	$presets = sf_get_event_presets();
+	$preset = $presets['set_event_0'];
+	$preset['currEvent'] = $mask === 0 ? 0 : 100;
+	$preset['currSpecialSub'] = $mask;
+	if ($mask & SF_EV_XP) $preset['xpbonus'] = $presets['set_event_100']['xpbonus'];
+	if ($mask & SF_EV_GOLD) $preset['goldbonus'] = $presets['set_event_102']['goldbonus'];
+	if ($mask & SF_EV_EPIC_ADVENTURE) $preset['epicbonus'] = $presets['set_event_101']['epicbonus'];
+	sf_apply_event_preset_runtime($preset);
+	$GLOBALS['tavernManualEvents'] = true;
+	$GLOBALS['event_onlyWeekend'] = false;
+	// Keep the override in force until an admin releases it, even past the scheduled end.
+	$GLOBALS['eventend'] = $mask ? max((int)($GLOBALS['eventend'] ?? 0), time() + 86400) : 0;
+}
+
 function parseHellevatorTimestamp($value, int $fallback): int
 {
 	if ($value === null) {

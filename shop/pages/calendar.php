@@ -48,6 +48,10 @@ function sf_cal_project(int $days): array
     $rotation = sf_get_daily_event_rotation_order();
     if (empty($rotation)) return [];
 
+    if (!empty($GLOBALS['tavernManualEvents'])) {
+        $rotation = ['manual'];
+        $presets['manual'] = array_intersect_key($GLOBALS, $presets['set_event_0']);
+    }
     $currentKey = sf_find_current_event_preset_key();
     $startIx    = $currentKey !== null ? array_search($currentKey, $rotation, true) : false;
     if ($startIx === false) $startIx = 0;
@@ -89,12 +93,12 @@ function sf_cal_perks(array $p): array
 if (!function_exists('sf_shop_render')) {
 function sf_shop_render(array $player, array $SHOP, ?array $msg): void
 {
-    $rotationOn = !empty($GLOBALS['event_auto_rotate_daily']);
+    $rotationOn = empty($GLOBALS['tavernManualEvents']) && !empty($GLOBALS['event_auto_rotate_daily']);
     $days       = (int) ($SHOP['event_calendar']['days'] ?? 30);
     $plan       = sf_cal_project($days);
     $today      = $plan[0]['preset'] ?? null;
     $tzName     = (string) ($GLOBALS['timezone'] ?? 'UTC');
-    $cycle      = count(sf_get_daily_event_rotation_order());
+    $cycle      = !empty($GLOBALS['tavernManualEvents']) ? 1 : count(sf_get_daily_event_rotation_order());
 
     /** Bir olay rozeti (ikon + üstüne gelince ad/özellikler). */
     $rozet = static function (array $ev, bool $buyuk = false): void {
@@ -180,7 +184,9 @@ function sf_shop_render(array $player, array $SHOP, ?array $msg): void
       <div class="msg <?= e($msg['type']) ?>" style="margin-top:12px"><?= e($msg['text']) ?></div>
     <?php endif; ?>
 
-    <?php if (!$rotationOn): ?>
+    <?php if (!empty($GLOBALS['tavernManualEvents'])): ?>
+      <div class="notice" style="margin-top:12px">The current Tavern selection stays active until an administrator changes it.</div>
+    <?php elseif (!$rotationOn): ?>
       <div class="notice" style="margin-top:12px">
         Daily rotation is currently <b>off</b> — events are set manually, so the days below are
         only what <i>would</i> run if rotation were enabled. Today's entry is still accurate.

@@ -45,6 +45,27 @@ if ($adminPost) {
     $dotCooldownLen = $dotLengths['cooldown'] * 86400;
 
     switch ($act) {
+        case 'tavern_save':
+        case 'tavern_auto':
+            $bits = $_POST['tavern_bits'] ?? [];
+            try {
+                if (!is_array($bits)) throw new InvalidArgumentException('Invalid Tavern selection.');
+                $value = $act === 'tavern_auto' ? 'auto' : (string) sf_tavern_event_bits($bits);
+            } catch (InvalidArgumentException $err) {
+                $adminErr = $err->getMessage();
+                break;
+            }
+            $previous = sf_tavern_override($db);
+            sfSettingSet($db, 'tavern_event_mask', $value);
+            if (!$settingsStored($db, ['tavern_event_mask' => $value])) {
+                $adminErr = 'Could not save Tavern events.';
+                break;
+            }
+            sf_admin_audit($db, $player, 'event.tavern', 0, ['from' => $previous ?? 'auto', 'to' => $value]);
+            $adminMsg = $value === 'auto' ? 'Tavern events follow the server schedule again.'
+                : ($value === '0' ? 'All Tavern events are off.' : 'Tavern events updated for this world.');
+            break;
+
         /* ─── Hellevator: döngü anahtarı ─── */
         case 'hv_loop_on':
             sfSettingSet($db, 'hellevator_loop_enabled', '1');
@@ -433,6 +454,37 @@ $dotStatusLabels = [
 
 <?php if ($adminMsg !== ''): ?><div class="msg"><?= e($adminMsg) ?></div><?php endif; ?>
 <?php if ($adminErr !== ''): ?><div class="msg err"><?= e($adminErr) ?></div><?php endif; ?>
+
+<?php
+$manualMask = sf_tavern_override($db);
+$activeMask = $manualMask ?? (int)($GLOBALS['scheduledTavernMask'] ?? sf_event_mask());
+$availableEvents = sf_event_list_from_mask(sf_tavern_event_bits(array_keys(sf_event_display_map())));
+?>
+<h2>Tavern events</h2>
+<form method="post" class="panel">
+  <input type="hidden" name="t" value="<?= e($csrf) ?>">
+  <div class="row"><span>World <?= (int)($GLOBALS['sfServerNo'] ?? 1) ?></span>
+    <strong><?= $manualMask === null ? 'Server schedule' : ($manualMask === 0 ? 'Events off' : 'Manual selection') ?></strong>
+  </div>
+  <p class="adm-note">Select any combination. Saving with all boxes cleared turns events off.
+    Your selection stays active until you restore the server schedule.</p>
+  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:8px;margin:12px 0">
+    <?php foreach ($availableEvents as $event): ?>
+      <label style="display:flex;align-items:center;gap:9px;padding:8px;border:1px solid var(--ui-divider);border-radius:9px;cursor:pointer">
+        <input type="checkbox" name="tavern_bits[]" value="<?= (int)$event['bit'] ?>" style="width:auto;margin:0"
+          <?= ($activeMask & (1 << $event['bit'])) ? 'checked' : '' ?>>
+        <img src="/shop/img/events/<?= e($event['icon']) ?>" width="28" height="28" alt="">
+        <span><?= e($event['name']) ?></span>
+      </label>
+    <?php endforeach; ?>
+  </div>
+  <div class="btnrow" style="gap:8px;flex-wrap:wrap">
+    <button class="btn" type="submit" name="act" value="tavern_save">Save Tavern events</button>
+    <button class="btn" type="submit" name="act" value="tavern_auto">Restore server schedule</button>
+  </div>
+  <p class="adm-note">Players receive event updates on their next refresh. Quest multipliers apply to new offers.
+    Daily allowances update on the next daily reset.</p>
+</form>
 
 <h2>Hellevator — state</h2>
 <div class="panel">

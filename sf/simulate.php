@@ -389,6 +389,9 @@ class Simulation{
 		// Client expects integer HP steps in fight log; avoid float HP from druid multipliers.
 		$dmg = max(0, (int)round($dmg));
 
+		// Record the signed remainder before any class-specific HP clamp.
+		// The client splits it into full damage and a nonnegative HP bar.
+		$roundHp = (int)$this->$target->hp - ($block ? 0 : $dmg);
 		if(!$block){
 			$this->$target->dmg($dmg);
 			// Keep HP in safe bounds for druid fights to avoid UI desync.
@@ -397,18 +400,7 @@ class Simulation{
 				if($this->$target->hp > $this->$target->maxHp) $this->$target->hp = $this->$target->maxHp;
 			}
 		}
-		/* ★ DOVUS KAYDINA EKSI HP YAZILMIYOR ARTIK  (2026-08-09)
-		   Oldurucu vurus hedefin kalan canindan fazla hasar verdiginde `hp`
-		   EKSIYE dusuyor ve o deger oldugu gibi kayda giriyordu. Istemci can
-		   barini bu sayidan cizdigi icin ekranda **"-3.138 / 11.250"** gibi
-		   negatif can gorunuyordu (kullanici kale savasinda bildirdi; olculdu:
-		   kayit `-710,1,-32427` ile bitiyordu).
-		   ⚠️ Yalniz KAYDA giden deger kirpiliyor, `$this->$target->hp` DEGISMIYOR:
-		      simulasyonun kendi olum kontrolleri (`hp > 0`) ve asiri hasar
-		      hesaplari aynen calismaya devam etsin. En dar mudahale bu.
-		   ⚠️ Yukaridaki druid kirpmasi (satir ~376) yalniz class 8 icin vardi,
-		      yani sorun diger tum sinif/birim dovuslerinde aciktaydi. */
-		$this->fightLog[] = max(0, (int) $this->$target->hp);
+		$this->fightLog[] = $roundHp < 0 ? $roundHp : (int)$this->$target->hp;
 		$bardSongHitType = $this->getCurrentBardSongHitType($hitter, $target);
 		if($bardSongHitType !== null){
 			$this->emitBardSongEvent($hitter, $bardSongHitType);

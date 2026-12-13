@@ -46,3 +46,9 @@ if (isset($GLOBALS['db']) && $GLOBALS['db'] instanceof PDO) {
 
 sf_maybe_rotate_daily_event(SF_SETTINGS_FILE);
 
+// Leave the daily schedule running in the background for the other worlds.
+require_once __DIR__ . '/eventcore.php';
+$scheduledTavernMask = sf_event_mask();
+$tavernEventOverride = sf_tavern_override($db);
+if ($tavernEventOverride !== null) sf_apply_tavern_override($tavernEventOverride);
+

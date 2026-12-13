@@ -771,7 +771,7 @@ $epicbonus = 60;
 $soulbonus = 5;
 
 $statPlus = 1;
-$levelLimit = 10000;
+$levelLimit = 999;
 $sourceFilesSaleEnabled = true;
 $sourceFilesPriceCents = 30000; // 350.00 EUR; landing ve siparis ayni kaynagi kullanir
 $sourceFilesCurrency = 'EUR';
@@ -783,7 +783,7 @@ $tavernQuestBaseGoldCap = 20000000;    // Normal gold per quest before bonuses
 $tavernQuestHardGoldCap = 40000000;    // Percentage ceiling before flat Mystic and Secret Vault
 $economyGoldUnitCap = 2500000;         // Reference unit for non-Tavern prices and rewards
 $tavernQuestClientValueMax = 2000000000; // XP only. Tavern gold uses 64-bit silver values.
-$tavernQuestXpLevelFractionCap = 0.20; // one quest can grant at most 20% of next level
+$tavernQuestXpLevelFractionCap = 0.20; // Base quest XP ceiling before the 100-level multiplier
 $tavernEnterCycleLimitPerMinute = 12; // applies only to requests triggered by the Enter key, never normal mouse play
 $tavernEnterMinFinishIntervalMs = 350; // filters key-repeat/macro cadence without penalizing ordinary interaction
 $tavernEnterCooldownStrikeThreshold = 5; // several confirmed rapid Enter finishes before the visible cooldown

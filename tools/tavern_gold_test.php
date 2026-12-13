@@ -20,7 +20,7 @@ $__gm_cache[1] = [];
 $account = new class extends Account {
     public function __construct() {
         $this->data = [
-            'ID' => 1, 'lvl' => 10000, 'tower' => 0, 'guild' => 0,
+            'ID' => 1, 'lvl' => 999, 'album' => 0, 'tower' => 0, 'guild' => 0,
             'quest_silver1' => 5000000000, 'quest_silver2' => 1000000000,
             'quest_silver3' => 123456789,
         ];
