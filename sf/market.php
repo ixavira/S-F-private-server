@@ -237,6 +237,17 @@ function sf_mk_buy(PDO $db, array $buyer, int $listingId): array
             $db->rollBack(); sf_mk_ac_end($db, $ac, 'skipped');
             return ['ok' => false, 'error' => 'You do not have enough ' . ($cur === 'mush' ? 'mushrooms' : 'gold') . '.'];
         }
+        if ($l['kind'] !== 'item' && in_array($l['res_key'], ['wood', 'stone'], true)) {
+            require_once __DIR__ . '/rewards.php';
+            $store = $db->prepare('SELECT b0, wood, stone FROM fortress WHERE owner = ? FOR UPDATE');
+            $store->execute([$pid]);
+            $fort = $store->fetch(PDO::FETCH_ASSOC);
+            $resource = $l['res_key'] === 'wood' ? 1 : 2;
+            if (!$fort || !sf_reward_load_fortress() || Fortress::room($fort, $resource) < (int)$l['res_qty']) {
+                $db->rollBack(); sf_mk_ac_end($db, $ac, 'skipped');
+                return ['ok' => false, 'error' => 'You need more fortress storage space for this purchase.'];
+            }
+        }
         if ($l['kind'] === 'item') {
             $where = sf_ew_give_item($db, $pid, (array) json_decode((string) $l['item_json'], true), 'market', (string) $l['item_name']);
         } else {

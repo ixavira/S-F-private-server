@@ -370,175 +370,121 @@ function sf_pay_get_rate(string $coin, string $currency = 'EUR'): ?array
 /* ─────────────────────── BLOCKCHAIN (çoklu sağlayıcı, sırayla) ─────────────────────── */
 
 /**
- * Adrese gelen toplam tutarı (satoshi) ve onay sayısını döner.
- * Sağlayıcılar sırayla denenir; ilk sağlıklı yanıt kullanılır.
- *
- * @return array{received:int, confirmations:int, provider:string}|null
+ * Each address belongs to one order. Count each transaction output once, deepest first.
+ * "received" includes pending funds for the UI and cancellation guard. Only "eligible"
+ * can deliver an order. The displayed depth belongs to the amount needed by the order.
  */
-function sf_pay_check_address(string $address, string $coin = 'BTC'): ?array
+function sf_pay_receipts(array $outputs, int $observed, int $required, int $minimum): array
 {
-    if (strtoupper($coin) === 'LTC') {
-        return sf_pay_check_address_ltc($address);
+    $required = max(1, $required);
+    $depths = [];
+    foreach ($outputs as [$value, $depth]) {
+        if ($value > 0 && $depth > 0) $depths[$depth] = ($depths[$depth] ?? 0) + $value;
     }
+    krsort($depths, SORT_NUMERIC);
+    $covered = $eligible = $confirmations = 0;
+    foreach ($depths as $depth => $amount) {
+        $covered += $amount;
+        if ($depth >= $required) $eligible += $amount;
+        if (!$confirmations && $covered >= $minimum) $confirmations = $depth;
+    }
+    if ($covered > $observed) throw new UnexpectedValueException('Payment totals changed during lookup');
+    return ['received' => $observed, 'eligible' => $eligible, 'confirmations' => $confirmations];
+}
 
-    $providers = [
-        // mempool.space
-        'mempool.space' => function () use ($address) {
-            $d = sf_pay_http_json("https://mempool.space/api/address/{$address}");
-            if (!isset($d['chain_stats'], $d['mempool_stats'])) return null;
-            $confirmed = (int) $d['chain_stats']['funded_txo_sum'];
-            $pending   = (int) $d['mempool_stats']['funded_txo_sum'];
-            if ($confirmed <= 0) {
-                return ['received' => $pending, 'confirmations' => 0];
-            }
-            $txs = sf_pay_http_json("https://mempool.space/api/address/{$address}/txs");
-            $tip = sf_pay_http_num('https://mempool.space/api/blocks/tip/height');
-            $conf = 0;
-            if (is_array($txs) && isset($txs[0]['status']['block_height']) && $tip !== null) {
-                $conf = max(0, $tip - ((int) $txs[0]['status']['block_height']) + 1);
-            } elseif (is_array($txs) && !empty($txs[0]['status']['confirmed'])) {
-                $conf = 1; // tip alınamadı → en az 1 onay olduğu kesin
-            }
-            return ['received' => $confirmed + $pending, 'confirmations' => $conf];
-        },
-        // blockstream.info (mempool ile aynı API şeması)
-        'blockstream.info' => function () use ($address) {
-            $d = sf_pay_http_json("https://blockstream.info/api/address/{$address}");
-            if (!isset($d['chain_stats'], $d['mempool_stats'])) return null;
-            $confirmed = (int) $d['chain_stats']['funded_txo_sum'];
-            $pending   = (int) $d['mempool_stats']['funded_txo_sum'];
-            if ($confirmed <= 0) {
-                return ['received' => $pending, 'confirmations' => 0];
-            }
-            $txs = sf_pay_http_json("https://blockstream.info/api/address/{$address}/txs");
-            $tip = sf_pay_http_num('https://blockstream.info/api/blocks/tip/height');
-            $conf = 0;
-            if (is_array($txs) && isset($txs[0]['status']['block_height']) && $tip !== null) {
-                $conf = max(0, $tip - ((int) $txs[0]['status']['block_height']) + 1);
-            } elseif (is_array($txs) && !empty($txs[0]['status']['confirmed'])) {
-                $conf = 1; // tip alınamadı → en az 1 onay olduğu kesin
-            }
-            return ['received' => $confirmed + $pending, 'confirmations' => $conf];
-        },
-        // blockchain.info
-        'blockchain.info' => function () use ($address) {
-            $d = sf_pay_http_json("https://blockchain.info/rawaddr/{$address}?limit=1");
-            if (!isset($d['total_received'])) return null;
-            $conf = 0;
-            if (!empty($d['txs'][0]['block_height']) && !empty($d['n_tx'])) {
-                $tipData = sf_pay_http_json('https://blockchain.info/latestblock');
-                if (isset($tipData['height'])) {
-                    $conf = max(0, ((int) $tipData['height']) - ((int) $d['txs'][0]['block_height']) + 1);
-                }
-            }
-            return ['received' => (int) $d['total_received'], 'confirmations' => $conf];
-        },
-        // blockcypher
-        'blockcypher' => function () use ($address) {
-            $d = sf_pay_http_json("https://api.blockcypher.com/v1/btc/main/addrs/{$address}/balance");
-            if (!isset($d['total_received'])) return null;
-            $conf = ((int) ($d['unconfirmed_balance'] ?? 0)) > 0 ? 0 : 1;
-            if (isset($d['final_n_tx'], $d['n_tx']) && (int) $d['n_tx'] > 0) {
-                $full = sf_pay_http_json("https://api.blockcypher.com/v1/btc/main/addrs/{$address}?limit=1");
-                if (isset($full['txrefs'][0]['confirmations'])) {
-                    $conf = (int) $full['txrefs'][0]['confirmations'];
-                }
-            }
-            return ['received' => (int) $d['total_received'], 'confirmations' => $conf];
-        },
-        // bitaps
-        'bitaps' => function () use ($address) {
-            $d = sf_pay_http_json("https://api.bitaps.com/btc/v1/blockchain/address/state/{$address}");
-            if (!isset($d['data']['receivedAmount'])) return null;
-            return ['received' => (int) $d['data']['receivedAmount'], 'confirmations' => 1];
-        },
-    ];
-
-    foreach ($providers as $name => $fn) {
-        try {
-            $r = $fn();
-            if (is_array($r) && isset($r['received'])) {
-                $r['provider'] = $name;
-                return $r;
-            }
-        } catch (Throwable $e) {
-            // sıradaki sağlayıcı
+/** Parse confirmed incoming outputs from Esplora or Blockchain.com. */
+function sf_pay_outputs(array $txs, string $address, int $tip, bool $raw = false): array
+{
+    $outputs = [];
+    foreach ($txs as $tx) {
+        if (!$raw && empty($tx['status']['confirmed'])) continue;
+        $height = (int)($raw ? ($tx['block_height'] ?? 0) : ($tx['status']['block_height'] ?? 0));
+        $hash = (string)($tx[$raw ? 'hash' : 'txid'] ?? '');
+        if ($hash === '' || $height <= 0 || $height > $tip) continue;
+        foreach (($tx[$raw ? 'out' : 'vout'] ?? []) as $index => $out) {
+            if (($out[$raw ? 'addr' : 'scriptpubkey_address'] ?? '') !== $address) continue;
+            $outputs[$hash . ':' . $index] = [(int)($out['value'] ?? 0), $tip - $height + 1];
         }
-        sf_log_game_event('btc.provider_failed', ['provider' => $name, 'address' => $address]);
     }
+    return $outputs;
+}
 
+function sf_pay_esplora(string $base, string $address, int $required, int $minimum): ?array
+{
+    $url = "$base/address/$address";
+    $stats = sf_pay_http_json($url);
+    if (!isset($stats['chain_stats']['funded_txo_sum'], $stats['mempool_stats']['funded_txo_sum'])) return null;
+    $confirmed = (int)$stats['chain_stats']['funded_txo_sum'];
+    $observed = $confirmed + (int)$stats['mempool_stats']['funded_txo_sum'];
+    if (!$confirmed) return sf_pay_receipts([], $observed, $required, $minimum);
+    $tip = sf_pay_http_num("$base/blocks/tip/height");
+    if (!$tip) return null;
+    $outputs = [];
+    $page = "$url/txs/chain";
+    // A normal checkout needs one page. Fall back on incomplete or inconsistent histories.
+    for ($i = 0; $i < 10; ++$i) {
+        $txs = sf_pay_http_json($page);
+        if (!$txs) return null;
+        $outputs += sf_pay_outputs($txs, $address, $tip);
+        if (array_sum(array_column($outputs, 0)) === $confirmed) {
+            return sf_pay_receipts($outputs, $observed, $required, $minimum);
+        }
+        $last = end($txs);
+        if (count($txs) < 25 || empty($last['txid'])) break;
+        $page = "$url/txs/chain/" . rawurlencode($last['txid']);
+    }
     return null;
 }
 
-/**
- * LITECOIN zincir sorgusu — çoklu sağlayıcı, sırayla.  (N1a)
- *
- * ⚠️ BTC sağlayıcıları (mempool.space, blockstream, blockchain.info) LTC
- *    BİLMEZ; bu yüzden ayrı liste. Aşağıdakiler CANLI ölçüldü (2026-07-27):
- *      litecoinspace.org → HTTP 200, mempool.space ile AYNI JSON şeması ✅
- *      blockcypher/ltc   → HTTP 200, farklı şema ✅
- *      blockchair        → 430 (IP rate-limit) — yine de son çare olarak dursun
- *      cryptoid          → 403 (Cloudflare)  ✗ eklenmedi
- *      sochain           → 404 (API emekli)  ✗ eklenmedi
- */
-function sf_pay_check_address_ltc(string $address): ?array
+function sf_pay_blockcypher_outputs(array $refs): array
 {
-    $providers = [
-        // litecoinspace.org — mempool.space çatallaması, şema BİREBİR aynı.
-        'litecoinspace' => function () use ($address) {
-            $d = sf_pay_http_json("https://litecoinspace.org/api/address/{$address}");
-            if (!isset($d['chain_stats'], $d['mempool_stats'])) return null;
-            $confirmed = (int) $d['chain_stats']['funded_txo_sum'];
-            $pending   = (int) $d['mempool_stats']['funded_txo_sum'];
-            if ($confirmed <= 0) {
-                return ['received' => $pending, 'confirmations' => 0];
-            }
-            $txs = sf_pay_http_json("https://litecoinspace.org/api/address/{$address}/txs");
-            $tip = sf_pay_http_num('https://litecoinspace.org/api/blocks/tip/height');
-            $conf = 0;
-            if (is_array($txs) && isset($txs[0]['status']['block_height']) && $tip !== null) {
-                $conf = max(0, $tip - ((int) $txs[0]['status']['block_height']) + 1);
-            } elseif (is_array($txs) && !empty($txs[0]['status']['confirmed'])) {
-                $conf = 1; // tip alınamadı → en az 1 onay olduğu kesin
-            }
-            return ['received' => $confirmed + $pending, 'confirmations' => $conf];
-        },
-        // blockcypher (ltc/main)
-        'blockcypher' => function () use ($address) {
-            $d = sf_pay_http_json("https://api.blockcypher.com/v1/ltc/main/addrs/{$address}/balance");
-            if (!isset($d['total_received'])) return null;
-            $conf = ((int) ($d['unconfirmed_balance'] ?? 0)) > 0 ? 0 : 1;
-            if (isset($d['n_tx']) && (int) $d['n_tx'] > 0) {
-                $full = sf_pay_http_json("https://api.blockcypher.com/v1/ltc/main/addrs/{$address}?limit=1");
-                if (isset($full['txrefs'][0]['confirmations'])) {
-                    $conf = (int) $full['txrefs'][0]['confirmations'];
-                }
-            }
-            return ['received' => (int) $d['total_received'], 'confirmations' => $conf];
-        },
-        // blockchair (kota sınırlı — yalnız son çare)
-        'blockchair' => function () use ($address) {
-            $d = sf_pay_http_json("https://api.blockchair.com/litecoin/dashboards/address/{$address}");
-            $a = $d['data'][$address]['address'] ?? null;
-            if (!is_array($a) || !isset($a['received'])) return null;
-            $unconf = (int) ($a['unspent_output_count'] ?? 0);
-            return ['received' => (int) $a['received'], 'confirmations' => $unconf >= 0 ? 1 : 0];
-        },
-    ];
-
-    foreach ($providers as $name => $fn) {
-        try {
-            $r = $fn();
-            if (is_array($r) && isset($r['received'])) {
-                $r['provider'] = $name;
-                return $r;
-            }
-        } catch (Throwable $e) {
-            // sıradaki sağlayıcı
-        }
-        sf_log_game_event('ltc.provider_failed', ['provider' => $name, 'address' => $address]);
+    $outputs = [];
+    foreach ($refs as $ref) {
+        if (empty($ref['tx_hash']) || (int)($ref['tx_input_n'] ?? 0) !== -1 || (int)($ref['tx_output_n'] ?? -1) < 0) continue;
+        $outputs[$ref['tx_hash'] . ':' . $ref['tx_output_n']] = [(int)($ref['value'] ?? 0), (int)($ref['confirmations'] ?? 0)];
     }
+    return $outputs;
+}
 
+function sf_pay_check_address(string $address, string $coin = 'BTC', int $minimum = 1): ?array
+{
+    $coin = strtoupper($coin);
+    $config = sf_pay_coin($coin);
+    if (!$config || $address === '') return null;
+    $required = max(1, (int)$config['confirmations']);
+    $providers = [];
+    $hosts = $coin === 'LTC' ? ['litecoinspace.org'] : ['mempool.space', 'blockstream.info'];
+    foreach ($hosts as $host) {
+        $providers[$host] = fn() => sf_pay_esplora("https://$host/api", $address, $required, $minimum);
+    }
+    if ($coin === 'BTC') {
+        $providers['blockchain.info'] = function () use ($address, $required, $minimum) {
+            $data = sf_pay_http_json("https://blockchain.info/rawaddr/$address?limit=50");
+            if (!isset($data['total_received'], $data['txs'])) return null;
+            $tip = sf_pay_http_json('https://blockchain.info/latestblock');
+            if (empty($tip['height'])) return null;
+            $outputs = sf_pay_outputs($data['txs'], $address, (int)$tip['height'], true);
+            return sf_pay_receipts($outputs, (int)$data['total_received'], $required, $minimum);
+        };
+    }
+    $providers['blockcypher'] = function () use ($coin, $address, $required, $minimum) {
+        $chain = strtolower($coin);
+        $data = sf_pay_http_json("https://api.blockcypher.com/v1/$chain/main/addrs/$address?limit=200");
+        if (!isset($data['total_received']) || !empty($data['hasMore'])) return null;
+        $outputs = sf_pay_blockcypher_outputs($data['txrefs'] ?? []);
+        $pending = sf_pay_blockcypher_outputs($data['unconfirmed_txrefs'] ?? []);
+        $observed = (int)$data['total_received'] + array_sum(array_column($pending, 0));
+        return sf_pay_receipts($outputs, $observed, $required, $minimum);
+    };
+    foreach ($providers as $name => $read) {
+        try {
+            $result = $read();
+            if ($result !== null) return $result + ['provider' => $name];
+        } catch (Throwable $e) {
+            // A provider with missing or inconsistent data cannot authorize a grant.
+        }
+        sf_log_game_event(strtolower($coin) . '.provider_failed', ['provider' => $name]);
+    }
     return null;
 }
 
@@ -1050,7 +996,7 @@ function sf_pay_check_order(PDO $db, int $orderId): array
     // ALTER TABLE ile geriye dönük atandı, bu yalnızca ekstra güvence.
     $coin = strtoupper((string) ($order['coin'] ?? '')) ?: 'BTC';
     // Onay eşiği coin'e özel: LTC blogu ~2,5 dk olduğu için daha fazla onay ister.
-    $required = (int) (sf_pay_coin($coin)['confirmations'] ?? $cfg['confirmations']);
+    $required = max(1, (int) (sf_pay_coin($coin)['confirmations'] ?? $cfg['confirmations']));
 
     if ((int) $order['granted_at'] > 0) {
         return ['status' => 'granted', 'confirmations' => (int) $order['confirmations'], 'received' => (int) $order['received_satoshi'], 'required' => $required, 'granted' => true, 'coin' => $coin];
@@ -1068,7 +1014,9 @@ function sf_pay_check_order(PDO $db, int $orderId): array
         return ['status' => $s, 'confirmations' => 0, 'received' => 0, 'required' => $required, 'granted' => false, 'coin' => ''];
     }
 
-    $chain = sf_pay_check_address((string) $order['address'], $coin);
+    $needed   = (int) $order['satoshi'];
+    $minOk    = max(1, (int) floor($needed * (1 - $cfg['tolerance_pct'] / 100)));
+    $chain = sf_pay_check_address((string) $order['address'], $coin, $minOk);
     if ($chain === null) {
         // Tüm sağlayıcılar başarısız → durum korunur (para kaybolmaz, tekrar denenir)
         return ['status' => (string) $order['status'], 'confirmations' => (int) $order['confirmations'], 'received' => (int) $order['received_satoshi'], 'required' => $required, 'granted' => false, 'coin' => $coin];
@@ -1076,8 +1024,6 @@ function sf_pay_check_order(PDO $db, int $orderId): array
 
     $received = (int) $chain['received'];
     $conf     = (int) $chain['confirmations'];
-    $needed   = (int) $order['satoshi'];
-    $minOk    = max(1, (int) floor($needed * (1 - $cfg['tolerance_pct'] / 100)));
 
     $status = 'pending';
     if ($received > 0) {
@@ -1088,7 +1034,7 @@ function sf_pay_check_order(PDO $db, int $orderId): array
     }
 
     $granted = false;
-    if ($needed > 0 && $received >= $minOk && $conf >= $required) {
+    if ($needed > 0 && $chain['eligible'] >= $minOk && $conf >= $required) {
         $granted = sf_pay_grant_order($db, $orderId);
         if ($granted) {
             $status = 'granted';

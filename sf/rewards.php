@@ -256,7 +256,8 @@ function sf_reward_check(PDO $db, int $playerId, array $reward): array
     $stone = max(0, (int) ($reward['stone'] ?? 0));
     if (($wood > 0 || $stone > 0) && sf_reward_load_fortress()) {
         try {
-            $st = $db->prepare('SELECT wood, stone, safe_wood, safe_stone, b0 FROM fortress WHERE owner = :o');
+            $st = $db->prepare('SELECT wood, stone, safe_wood, safe_stone, b0 FROM fortress WHERE owner = :o'
+                . ($db->inTransaction() ? ' FOR UPDATE' : ''));
             $st->execute([':o' => $playerId]);
             $f = $st->fetch(PDO::FETCH_ASSOC);
             if (!$f) {
@@ -393,7 +394,23 @@ function sf_reward_grant(PDO $db, int $playerId, array $reward, string $source =
      * boundary. Opening/releasing a named lock here would release it before the
      * caller commits and create a short double-grant race window.
      */
+    $ownTransaction = false;
     try {
+        if ($wood > 0 || $stone > 0) {
+            if (!sf_reward_load_fortress()) throw new RuntimeException('Fortress storage unavailable.');
+            if (!$db->inTransaction()) {
+                Fortress::ensureSafeDepotSchema($db);
+                $db->beginTransaction();
+                $ownTransaction = true;
+            }
+            // Recheck the amount under lock before spending a claim or crediting other rewards.
+            $db->prepare('SELECT ID FROM players WHERE ID = ? FOR UPDATE')->execute([$playerId]);
+            $capacity = sf_reward_check($db, $playerId, ['wood' => $wood, 'stone' => $stone]);
+            if (!$capacity['ok']) {
+                if ($ownTransaction) $db->rollBack();
+                return $capacity + ['given' => [], 'given_amounts' => []];
+            }
+        }
         /* ── players tablosu: tek UPDATE ── */
         $set = ['renew = 1'];
         $par = [':id' => $playerId];
@@ -513,11 +530,16 @@ function sf_reward_grant(PDO $db, int $playerId, array $reward, string $source =
             }
         }
 
+        if ($ownTransaction) $db->commit();
         return ['ok' => true, 'error' => '', 'given' => $given, 'given_amounts' => $amt];
     } catch (Throwable $e) {
+        if ($ownTransaction && $db->inTransaction()) {
+            $db->rollBack();
+            $given = $amt = [];
+        }
         if (function_exists('sf_log_game_event')) {
             sf_log_game_event('reward.grant_failed', ['player' => $playerId, 'message' => $e->getMessage()]);
         }
-        return ['ok' => false, 'error' => 'Could not grant the reward. [DEBUG: ' . $e->getMessage() . ']', 'given' => $given, 'given_amounts' => $amt];
+        return ['ok' => false, 'error' => 'Could not grant the reward.', 'given' => $given, 'given_amounts' => $amt];
     }
 }

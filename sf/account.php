@@ -1386,21 +1386,8 @@ class Account extends Player {
 			$ret[642] = (int)($this->data['spent_mush_guild'] ?? 0);
 			$ret[643] = 0;
 		}
-		/* ★★ HAYALET KALE SAYACI (2026-08-09) — asil kaynak BURASIYMIS.
-		   ESKI HAL:  $ret[586] = strtotime("tomorrow");
-		   Yani "kale rakibi ne zaman yenilenecek" alanina, DB'deki gercek deger
-		   yerine HER OYUNCUYA SABIT "yarin gece yarisi" gonderiliyordu. Client
-		   bunu sehir menusundeki KALE BUTONUNUN uzerinde geri sayim olarak
-		   ciziyor — kalesi hic olmayan oyuncuda bile. Bildirilen ekran goruntusu
-		   (10:16:31) saat 13:43'te gece yarisina kalan sureyle birebir tutuyor.
-		   `fortress.enemytime` kolonu ise HICBIR YERDE YAZILMIYOR (yalniz hesap
-		   silinirken 0'lanıyor) — yani bu bekleme suresi hic uygulanmamis.
-		   YENI HAL: gercek deger okunuyor; kalesi yoksa ya da gecerli bir bekleme
-		   yoksa 0 gider ⇒ sayac cizilmez. Ileride ozellik gercekten yazilirsa
-		   kolonu doldurmak yeterli, burasi kendiliginden dogru calisir. */
-		$__hasFortress = ((int) ($this->data['b0'] ?? 0) > 0);
-		$__enemyTime = (int) ($this->data['enemytime'] ?? 0);
-		$ret[586] = ($__hasFortress && $__enemyTime > $GLOBALS["CURRTIME"]) ? $__enemyTime : 0;
+		$__hasFortress = (int)($this->data['b0'] ?? 0) > 0;
+		$ret[586] = $this->fortressNextFreeChange();
 		// fortress enemy id
 		$ret[587] = $__hasFortress ? (int) ($this->data['enemyid'] ?? 0) : 0;
 		$holyGrailIndex = ((int)$this->data['guild'] > 0) ? 644 : 632;
@@ -4344,19 +4331,20 @@ class Account extends Player {
 				* (Fortress::getResourcesPerHour($building, $this->data[$levelKey]) / 3600)
 				* gm_mult($this->data, 'fort_res_speed')
 				* gm_mult($this->data, 'fort_res_amount')));
-			//see if not going over fortress cap
-			$gainMaxGlobal = Fortress::getGlobalMaxResources($building, $this->data['b0']);
-			if($this->data[$resource] + $gain > $gainMaxGlobal){
-				// $gain = $gainMaxGlobal - $this->data[$resource];
-				//count out the gather time, time - leftovers / res/min 
-				$time -= round((($this->data[$resource] + $gain) - $gainMaxGlobal) / (Fortress::getResourcesPerHour($building, $this->data[$levelKey]) / 3600));
-				$this->data[$resource] = $gainMaxGlobal;
+			$gain = (int)$gain;
+			$credit = min($gain, Fortress::room($this->data, $building));
+			if ($credit <= 0) return;
+			$rate = Fortress::getResourcesPerHour($building, $this->data[$levelKey])
+				* gm_mult($this->data, 'fort_res_speed') * gm_mult($this->data, 'fort_res_amount');
+			$time -= (int)round(($gain - $credit) * 3600 / $rate);
+			// Do not overwrite an intervening market delivery or battle.
+			$update = $GLOBALS['db']->prepare("UPDATE fortress SET $gatherKey = ?, $resource = $resource + ?
+				WHERE owner = ? AND $resource = ? AND $gatherKey = ?");
+			$update->execute([$time, $credit, $this->data['ID'], $this->data[$resource], $this->data[$gatherKey]]);
+			if ($update->rowCount()) {
+				$this->data[$resource] += $credit;
 				$this->data[$gatherKey] = $time;
-			}else{
-				$this->data[$gatherKey] = $time;
-				$this->data[$resource] += $gain;
 			}
-			$GLOBALS['db']->exec("UPDATE fortress SET gather$building = $time, $resource = ".$this->data[$resource]." WHERE owner = ".$this->data['ID']);
 		}
 	}
 	public function fortressUnitUpgrade($unit){
@@ -4405,34 +4393,44 @@ class Account extends Player {
 	 *    egitilebilecegini kendi hesaplayip istiyor.
 	 */
 	public function fortressFinishUnits(): void {
-		if (!isset($this->data['ID'], $this->data['ut1'])) { return; }
+		self::finishTraining($this->data);
+	}
+
+	private static function finishTraining(array &$row, bool $persist = true): void {
+		if (!isset($row['owner'], $row['ut1'])) { return; }
 		$now = (int) ($GLOBALS['CURRTIME'] ?? time());
-		$sets = [];
+		$sets = $conditions = [];
 		for ($u = 1; $u <= 3; $u++) {
-			$kuyruk = (int) ($this->data["ut$u"] ?? 0);
+			$kuyruk = (int) ($row["ut$u"] ?? 0);
 			if ($kuyruk <= 0) { continue; }
-			$bas = (int) ($this->data["uttime$u"] ?? 0);
+			$bas = (int) ($row["uttime$u"] ?? 0);
 			if ($bas <= 0) {
 				// Eski/bozuk veri: sayac hic baslamamis → simdi baslat.
-				$this->data["uttime$u"] = $now;
+				$conditions[] = "uttime$u = $bas";
+				$row["uttime$u"] = $now;
 				$sets[] = "uttime$u = $now";
 				continue;
 			}
 			$biten = (int) floor(($now - $bas) / self::UNIT_TRAIN_SECONDS);
 			if ($biten <= 0) { continue; }
 			if ($biten > $kuyruk) { $biten = $kuyruk; }
-			$this->data["u$u"]  = (int) $this->data["u$u"] + $biten;
-			$this->data["ut$u"] = $kuyruk - $biten;
-			$this->data["uttime$u"] = $this->data["ut$u"] > 0
+			$row["u$u"]  = (int) $row["u$u"] + $biten;
+			$row["ut$u"] = $kuyruk - $biten;
+			$row["uttime$u"] = $row["ut$u"] > 0
 				? $bas + $biten * self::UNIT_TRAIN_SECONDS
 				: 0;
-			$sets[] = "u$u = " . (int) $this->data["u$u"];
-			$sets[] = "ut$u = " . (int) $this->data["ut$u"];
-			$sets[] = "uttime$u = " . (int) $this->data["uttime$u"];
+			$conditions[] = "uttime$u = $bas AND ut$u = $kuyruk";
+			$sets[] = "u$u = u$u + $biten";
+			$sets[] = "ut$u = " . (int) $row["ut$u"];
+			$sets[] = "uttime$u = " . (int) $row["uttime$u"];
 		}
-		if ($sets) {
-			$GLOBALS['db']->exec("UPDATE fortress SET " . implode(', ', $sets)
-				. " WHERE owner = " . (int) $this->data['ID']);
+		if ($sets && $persist) {
+			$owner = (int)$row['owner'];
+			$db = $GLOBALS['db'];
+			$db->exec("UPDATE fortress SET " . implode(', ', $sets) . " WHERE owner = $owner AND " . implode(' AND ', $conditions));
+			// A defender's queue may also have been settled by an incoming attack.
+			$fresh = $db->query("SELECT u1,u2,u3,ut1,ut2,ut3,uttime1,uttime2,uttime3 FROM fortress WHERE owner = $owner")->fetch(PDO::FETCH_ASSOC);
+			if ($fresh) $row = $fresh + $row;
 		}
 	}
 
@@ -5788,102 +5786,116 @@ class Account extends Player {
 	public function fortressRerollPrice() {
 		return ($this->data['lvl'] * 100 + $this->data['lvl']) * 100 + $this->data['lvl'];
 	}
-	public function genFortressEnemy() {
-		// Fortress enemy generation (compat mode with old branch behavior)
-		$myId = (int)$this->data['ID'];
-		$myB0 = (int)$this->data['b0'];
-		$rand = rand(1, 10);
+	public function fortressNextFreeChange(): int {
+		$until = (int)($this->data['enemytime'] ?? 0);
+		return (int)($this->data['b0'] ?? 0) > 0 && $until > $GLOBALS['CURRTIME'] ? $until : 0;
+	}
 
-		// ★ INNER JOIN players ŞART: `fortress` tablosunda `players` karşılığı OLMAYAN
-		//   öksüz satırlar var (owner 1/2/3). Eski kod bunları hedef gösterebiliyordu →
-		//   isimsiz/boş rakip ("Search Enemy doğru hedef göstermiyor", Bugs.txt).
-		// ★ Botlar hedef havuzundan dışlanır: başkasının arena/kale botuna saldırılmaz.
-		$notBot = "p.arena_bot_owner IS NULL AND p.fortress_bot_owner IS NULL";
+	// All callers use the same eligibility rules, including privately owned fallback bots.
+	private function eligibleFortressEnemy(array $f): bool {
+		$me = (int)$this->data['ID'];
+		return (int)$f['owner'] !== $me && (int)$f['b11'] > 0 && (int)$f['b0'] > 0
+			&& (int)$f['b0'] <= (int)$this->data['b0'] && (int)$f['shield_until'] <= $GLOBALS['CURRTIME']
+			&& !(int)$f['arena_bot_owner'] && in_array((int)$f['fortress_bot_owner'], [0, $me], true);
+	}
 
-		$sql = "SELECT f.owner FROM fortress f INNER JOIN players p ON p.ID = f.owner
-		        WHERE f.b11 <> 0 AND f.b0 = {$myB0} AND f.owner <> {$myId} AND {$notBot}
-		        ORDER BY f.owner DESC LIMIT {$rand}";
-		$qry = $GLOBALS['db']->query($sql);
-		if($qry && $qry->rowCount() > 0) {
-			$rows = $qry->fetchAll(PDO::FETCH_ASSOC);
-			return (int)$rows[rand(0, count($rows) - 1)]['owner'];
+	public function fortressOpponent(): ?array {
+		$st = $GLOBALS['db']->prepare('SELECT p.*, f.*, g.name AS gname, COALESCE(g.portal, 0) AS guild_portal
+			FROM players p JOIN fortress f ON p.ID = f.owner LEFT JOIN guilds g ON p.guild = g.ID WHERE p.ID = ?');
+		$st->execute([(int)$this->data['enemyid']]);
+		$row = $st->fetch(PDO::FETCH_ASSOC);
+		if (!$row || !$this->eligibleFortressEnemy($row)) return null;
+		self::finishTraining($row, false);
+		return $row;
+	}
+
+	public function genFortressEnemy(): int {
+		$db = $GLOBALS['db'];
+		$me = (int)$this->data['ID'];
+		$tier = (int)$this->data['b0'];
+		if ($tier <= 0) return 0;
+		$st = $db->prepare('SELECT f.owner FROM fortress f JOIN players p ON p.ID = f.owner
+			WHERE f.owner NOT IN (?, ?) AND f.b11 > 0 AND f.b0 BETWEEN 1 AND ?
+			AND f.shield_until <= ? AND p.arena_bot_owner IS NULL AND p.fortress_bot_owner IS NULL
+			ORDER BY f.b0 DESC, RAND() LIMIT 10');
+		$st->execute([$me, (int)$this->data['enemyid'], $tier, $GLOBALS['CURRTIME']]);
+		$candidates = $st->fetchAll(PDO::FETCH_COLUMN);
+		if (!$candidates) return (int)self::createFortressBot($me, $this->data, $this->data);
+		foreach ($candidates as $candidate) {
+			$target = self::lockFortress((int)$candidate, true);
+			if ($target && $this->eligibleFortressEnemy($target)) return (int)$candidate;
 		}
-
-		$sql = "SELECT f.owner FROM fortress f INNER JOIN players p ON p.ID = f.owner
-		        WHERE f.b11 <> 0 AND f.b0 < {$myB0} AND f.owner <> {$myId} AND {$notBot}
-		        ORDER BY f.b0 DESC, f.owner DESC LIMIT {$rand}";
-		$qry = $GLOBALS['db']->query($sql);
-		if($qry && $qry->rowCount() > 0) {
-			$rows = $qry->fetchAll(PDO::FETCH_ASSOC);
-			return (int)$rows[rand(0, count($rows) - 1)]['owner'];
-		}
-
-		// ★ Gerçek rakip yok → GEÇİCİ BOT üret (arena botuyla aynı mantık).
-		//   Eski "rastgele HERHANGİ bir kale" fallback'i KALDIRILDI: öksüz satır seçiyordu.
-		//   Önce sahibin eski botları temizlenir ki DB birikmesin.
-		self::cleanupFortressBots($myId);
-		$botId = self::createFortressBot($myId, $this->data, $this->data);
-		if ($botId) {
-			return (int)$botId;
-		}
-
+		// A busy indexed owner can also block inserts into the same index range.
+		// Leave a manual change untouched. After a fight the next preview retries for free.
 		return 0;
 	}
-	/**
-	 * Kale rakibini degistirir ("change opponent").
-	 *
-	 * ⛔ ESKI HAL IKI YERDE BOZUKTU (2026-08-16, kullanici dogrulama istedi):
-	 *   1. **Para kontrolu YOKTU.** Bedel kosulsuz dusuluyordu; parasi yetmeyen
-	 *      oyuncuda `silver` EKSIYE iniyordu. Istemci butonu gizlese bile elle
-	 *      hazirlanmis bir istek bunu somuruyordu.
-	 *   2. **Gunluk BEDAVA hak hic uygulanmamisti.** `fortress.enemytime` kolonu
-	 *      duruyor ve `playerSave[586]` onu OKUYOR (bkz. o satirdaki not), ama
-	 *      hicbir yer YAZMIYORDU; yanit da sabit `strtotime("tomorrow")`
-	 *      gonderiyordu. Yani her degisim ucretliydi ve ekrandaki "bir sonraki
-	 *      bedava" sayaci uyduruktu.
-	 *
-	 * YENI DAVRANIS:
-	 *   · Gunun ILK degisimi BEDAVA; `enemytime` yarina yazilir.
-	 *   · Sonrakiler `fortressRerollPrice()` kadar gumus ister.
-	 *   · Parasi yetmiyorsa **hicbir sey degismez** ve `false` doner (rakip de,
-	 *     gumus de, sayac da dokunulmadan kalir) — cagiran taraf hata dondurur.
-	 *   · `$money = false` (enemyid 0 oldugu icin ZORUNLU yenileme) her zaman
-	 *     bedavadir ve gunluk hakki TUKETMEZ.
-	 *
-	 * @return bool islem yapildi mi
-	 */
-	public function newFortressEnemy($money = true) {
-		$now = (int) ($GLOBALS['CURRTIME'] ?? time());
 
-		$gunlukHak = false;
-		if ($money) {
-			$enemyTime = (int) ($this->data['enemytime'] ?? 0);
-			$gunlukHak = ($enemyTime <= $now);   // bekleme dolmus ⇒ bedava hak var
+	// Lock player before fortress, and use the same ID order for both sides of a battle.
+	private static function lockFortress(int $id, bool $skipBusy = false): ?array {
+		// An optional replacement can have a lower ID than either combatant.
+		// Never wait on it while holding the two combat locks.
+		$lock = $skipBusy ? ' FOR UPDATE SKIP LOCKED' : ' FOR UPDATE';
+		$db = $GLOBALS['db'];
+		$st = $db->prepare('SELECT ID, name, lvl, silver, fortresswon, dq_type, dq_current, dq_outof, arena_bot_owner, fortress_bot_owner
+			FROM players WHERE ID = ?' . $lock);
+		$st->execute([$id]);
+		$p = $st->fetch(PDO::FETCH_ASSOC);
+		if (!$p) return null;
+		$st = $db->prepare('SELECT * FROM fortress WHERE owner = ?' . $lock);
+		$st->execute([$id]);
+		$f = $st->fetch(PDO::FETCH_ASSOC);
+		return $f ? $p + $f : null;
+	}
+
+	/** Caller holds the owner lock. Automatic changes never write the wallet or consume the timer. */
+	private function replaceFortressEnemy(bool $manual): bool {
+		$db = $GLOBALS['db'];
+		$me = (int)$this->data['ID'];
+		$free = $manual && !$this->fortressNextFreeChange();
+		$price = $manual && !$free ? (int)$this->fortressRerollPrice() : 0;
+		if ($price > 0 && $price > (int)$this->data['silver']) return false;
+		$new = $this->genFortressEnemy();
+		if (!$new || $new === (int)$this->data['enemyid']) return false;
+		if ($price > 0) {
+			$pay = $db->prepare('UPDATE players SET silver = silver - ? WHERE ID = ? AND silver >= ?');
+			$pay->execute([$price, $me, $price]);
+			if ($pay->rowCount() !== 1) return false;
+			$this->data['silver'] -= $price;
 		}
-		$bedel = ($money && !$gunlukHak) ? (int) $this->fortressRerollPrice() : 0;
-
-		if ($bedel > 0 && $bedel > (int) $this->data['silver']) {
-			return false;   // ★ parasi yetmiyor — DB'ye hicbir sey yazilmaz
-		}
-
-		$new = (int) $this->genFortressEnemy();
+		if ($free) $this->data['enemytime'] = strtotime('tomorrow', $GLOBALS['CURRTIME']);
+		$db->prepare('UPDATE fortress SET enemyid = ?, enemytime = ? WHERE owner = ?')
+			->execute([$new, $this->data['enemytime'], $me]);
 		$this->data['enemyid'] = $new;
-		if ($bedel > 0) {
-			$this->data['silver'] -= $bedel;
-		}
-		if ($gunlukHak) {
-			$yarin = strtotime('tomorrow', $now);
-			$this->data['enemytime'] = ($yarin === false || $yarin <= $now) ? ($now + 86400) : (int) $yarin;
-		}
-
-		/* Hazir ifade: `silver` BIGINT ve dize enterpolasyonu buyuk degerlerde
-		   bilimsel gosterime kayabiliyor. */
-		$GLOBALS['db']->prepare("UPDATE fortress SET enemyid = :e, enemytime = :t WHERE owner = :o")
-			->execute([':e' => $new, ':t' => (int) ($this->data['enemytime'] ?? 0), ':o' => (int) $this->data['ID']]);
-		$GLOBALS['db']->prepare("UPDATE players SET silver = :s WHERE ID = :o")
-			->execute([':s' => (int) $this->data['silver'], ':o' => (int) $this->data['ID']]);
+		self::cleanupFortressBots($me, $new);
 		return true;
 	}
+
+	public function newFortressEnemy($money = true): bool {
+		$db = $GLOBALS['db'];
+		$before = $this->data;
+		$db->beginTransaction();
+		try {
+			$owner = self::lockFortress((int)$before['ID']);
+			if (!$owner || (int)$owner['enemyid'] !== (int)$before['enemyid']) {
+				$db->rollBack();
+				return false;
+			}
+			$this->data = $owner + $before;
+			$manual = $money && $this->fortressOpponent() !== null;
+			if (!$this->replaceFortressEnemy($manual)) {
+				$db->rollBack();
+				$this->data = $owner + $before;
+				return false;
+			}
+			$db->commit();
+			return true;
+		} catch (Throwable $e) {
+			if ($db->inTransaction()) $db->rollBack();
+			$this->data = $before;
+			throw $e;
+		}
+	}
+
 	public function getWitchData() {
 		$witchData = [
 			$this->witch['fill'], // Witch progress
@@ -6018,43 +6030,58 @@ class Account extends Player {
 	}
 
 	public function fortressAttack($q) {
-		global $db, $CURRTIME;
+		global $db;
+		$me = (int)$this->data['ID'];
+		$target = (int)$this->data['enemyid'];
+		if ($q < 1) return ['&Error:more'];
+		if (!$target) return ['&Error:noenemy'];
 
-		if ($q > $this->data['u1'])
-			return ['&Error:more'];
-
-		if ((int)$this->data['enemyid'] <= 0)
-			return ['&Error:noenemy'];
-
-		if ($this->data['ID'] == $this->data['enemyid'])
-			return ['&Error:self'];
-
-		$enemyData = $db->query("SELECT * FROM fortress WHERE owner = '{$this->data['enemyid']}'")->fetch(PDO::FETCH_ASSOC);
-		if (!$enemyData)
-			return ['&Error:noenemy'];
-
-		/* ─── KORUMA KALKANI — SALDIRIYI ENGELLE  (D-147) ────────────────────────
-		   ⛔ ONCEDEN BU KONTROL HIC YOKTU. Kalkan yalnizca EKRANDA vardi:
-		      · `req.php` istemciye `fortressenemyshield` ve
-		        `fortressprotectiontimerfull/half` gonderiyordu
-		      · `getPlayerSave()` 591/592 alanlarini dolduruyordu
-		      · yeni oyuncuya duvar (b11) 1. seviyeye gelince 3 GUNLUK kalkan
-		        veriliyordu (`account.php` build-finished dali)
-		      AMA saldiri akisinda kimse `shield_until`e BAKMIYORDU → kalkanli
-		      oyuncu yine dovulebiliyordu. Kullanici bildirdi: *"Fortress kalkanı:
-		      kurulu ama saldırıda düzgün devreye girmiyor."*
-
-		   ⚠️ Kontrol SALDIRGANIN degil HEDEFIN kalkanina bakar. Kendi kalkanin
-		      seni saldirmaktan alikoymaz — orijinal oyunda da boyle.
-
-		   ⚠️ `$CURRTIME` kullaniliyor (`time()` degil): istegin BASINDA sabitlenen
-		      an. Uzun suren bir istekte iki farkli zaman okunursa kalkanin bittigi
-		      saniyede tutarsizlik cikardi. */
-		$enemyShield = isset($enemyData['shield_until']) ? (int) $enemyData['shield_until'] : 0;
-		if ($enemyShield > (int) $CURRTIME) {
-			return ['&Error:enemyshield'];
+		// First-use schema setup must finish before the transaction (MySQL implicit commit).
+		Fortress::ensureFightLogSchema($db);
+		$bonus = (int)gm_bonus($this->data, 'fort_fight_honor');
+		$before = $this->data;
+		$db->beginTransaction();
+		try {
+			$rows = [];
+			foreach ([min($me, $target), max($me, $target)] as $id) {
+				$rows[$id] = self::lockFortress($id);
+			}
+			if (!$rows[$me] || (int)$rows[$me]['enemyid'] !== $target) {
+				$db->rollBack();
+				return ['&Error:noenemy'];
+			}
+			$this->data = $rows[$me] + $before;
+			$enemy = $rows[$target];
+			if (!$enemy || !$this->eligibleFortressEnemy($enemy)) {
+				// Next preview is free. Never spend soldiers on an unseen replacement.
+				$db->prepare('UPDATE fortress SET enemyid = 0 WHERE owner = ?')->execute([$me]);
+				$this->data['enemyid'] = 0;
+				$db->commit();
+				return [($enemy['shield_until'] ?? 0) > $GLOBALS['CURRTIME'] ? '&Error:enemyshield' : '&Error:noenemy'];
+			}
+			$this->fortressFinishUnits();
+			if ($q > (int)$this->data['u1']) {
+				$db->commit();
+				return ['&Error:more'];
+			}
+			self::finishTraining($enemy);
+			$result = $this->resolveFortressAttack((int)$q, $enemy, $bonus);
+			if (!$this->replaceFortressEnemy(false)) {
+				$db->prepare('UPDATE fortress SET enemyid = 0 WHERE owner = ?')->execute([$me]);
+				$this->data['enemyid'] = 0;
+			}
+			$db->commit();
+			$this->fortress = array_intersect_key($this->data, $this->fortress) + $this->fortress;
+			return $result;
+		} catch (Throwable $e) {
+			if ($db->inTransaction()) $db->rollBack();
+			$this->data = $before;
+			throw $e;
 		}
+	}
 
+	private function resolveFortressAttack(int $q, array $enemyData, int $bonus): array {
+		global $db, $CURRTIME;
 		$unit = [
 			Fortress::unitStats(1, $this->data['ul1']), // Soldiers (SALDIRAN)
 			Fortress::unitStats(3, $enemyData['ul3']), // Archers
@@ -6199,15 +6226,7 @@ class Account extends Player {
 			$fightLog[] = 'winnerid' . $fightn . '.s:' . $simulation->simulations[$i]->winnerID;
 		}
 
-		/* ⚠️ DOVUSULEN dusmanin kimligi BURADA sabitleniyor. Asagida
-		   `newFortressEnemy(false)` cagriliyor ve `$this->data['enemyid']`i YENI
-		   rakiple degistiriyor — gecmis kaydi o noktadan sonra okursa yanlis
-		   oyuncuyu "savunan" olarak yazar. */
-		$__foughtEnemyId = (int) $this->data['enemyid'];
-		$enemyNameQry = $db->query("SELECT name FROM players WHERE ID = '{$this->data['enemyid']}'");
-		$enemyNameRow = $enemyNameQry ? $enemyNameQry->fetch(PDO::FETCH_ASSOC) : false;
-		$enemyName = $enemyNameRow ? $enemyNameRow['name'] : ('#'.$this->data['enemyid']);
-
+		$enemyName = $enemyData['name'];
 		$fightLog[] = 'fightgroups.r:100000,100001,' . $this->data['name'] . ',' . $enemyName;
 
 		/* ★★ ODUL PAKETI TAMAMEN YANLIS BICIMDEYDI  (2026-08-09)
@@ -6244,109 +6263,53 @@ class Account extends Player {
 		     ve hangi indekse yazildiklari. Istemci kendi alan sayisi kadarini okur,
 		     fazlasini yok sayar — 25 her iki tip icin de guvenli ust sinir. */
 		$battleReward  = array_fill(0, 25, 0);
-		$pillageStone  = 0;
-		$pillageWood   = 0;
-		$pillageHonor  = 0;
-		/* SAVUNANIN kendi ekraninda gorecegi sayilar — saldiraninkinin AYNASI
-		   DEGIL. Kazanan tarafin kazanci depo tavanina kirpilir, kaybeden taraf
-		   tam miktari verir; iki tarafi tek sayidan turetmek yanlis olurdu. */
-		$defStone      = 0;
-		$defWood       = 0;
-		$defHonor      = 0;
-
-		$this->data['u1'] -= $soldier;
-		$leftarc = $enemyData['u3'] - $archer;
-		$leftmage = $enemyData['u2'] - $mage;
-		/* ⚠️ Savunmacinin askerleri de artik kayba dahil (D-149) — okcu/buyucuyle
-		   AYNI kural. Aksi halde askerler dovusur ama olmezdi; savunmaci hicbir
-		   sey kaybetmeden sonsuza kadar ayni orduyla savunurdu. */
-		$leftsoldier = $__enemyU1 - $defSoldier;
-		$kill = $archer + $mage + $defSoldier;
-
-		$honorplus = 100;
-		$honorminus = 50;
-
-		if ($simulation->win) {
-			$wood = intval($enemyData['wood'] * 0.011);
-			$stone = intval($enemyData['stone'] * 0.011);
-
-			$max1 = Fortress::getGlobalMaxResources(1, $this->data['b0']);
-			$max2 = Fortress::getGlobalMaxResources(2, $this->data['b0']);
-
-			$newWood = $this->data['wood'] + $wood;
-			if ($newWood > $max1) $newWood = $max1;
-
-			$newStone = $this->data['stone'] + $stone;
-			if ($newStone > $max2) $newStone = $max2;
-
-			// ★ God Mayhem `fort_fight_honor` — kale zaferinden kazanılan honor (FLAT +1..+9).
-			//   ⚠️ Yalnız KAZANANIN kazancına eklenir; kaybedenin kaybı ($honorminus) DEĞİŞMEZ.
-			$honorplus += (int) gm_bonus($this->data, 'fort_fight_honor');
-
-			$battleReward[0] = 1;                                    // _won
-			// depoya GERCEKTEN yazilan miktar (tavana kirpilmis hali)
-			$pillageStone = (int) $newStone - (int) $this->data['stone'];
-			$pillageWood  = (int) $newWood  - (int) $this->data['wood'];
-			$pillageHonor = $honorplus;
-			// savunan kaybetti: asagidaki UPDATE deposundan TAM miktari dusuyor
-			$defStone     = - (int) $stone;
-			$defWood      = - (int) $wood;
-			$defHonor     = - $honorminus;
-
-			$this->data['forthonor'] += $honorplus;
-			$this->data['fortresswon'] += 1;
-
-			$db->exec("UPDATE players SET fortresswon = '{$this->data['fortresswon']}' WHERE ID = '{$this->data['ID']}'");
-			$db->exec("UPDATE fortress SET wood = '{$newWood}', stone = '{$newStone}', u1 = '{$this->data['u1']}', forthonor = '{$this->data['forthonor']}' WHERE owner = '{$this->data['ID']}'");
-			/* ⚠️ `u1` EKLENDI (D-149): savunmacinin askerleri artik dovusuyor,
-			   dolayisiyla kaybi da yazilmali. Onceden yalniz u2/u3 guncelleniyordu. */
-			$db->exec("UPDATE fortress SET wood = wood - {$wood}, stone = stone - {$stone}, u1 = '{$leftsoldier}', u2 = '{$leftmage}', u3 = '{$leftarc}', forthonor = GREATEST(0, forthonor - {$honorminus}) WHERE owner = '{$this->data['enemyid']}'");
-		} else {
-			$wood = intval($this->data['wood'] * 0.011);
-			$stone = intval($this->data['stone'] * 0.011);
-
-			$max1 = Fortress::getGlobalMaxResources(1, $enemyData['b0']);
-			$max2 = Fortress::getGlobalMaxResources(2, $enemyData['b0']);
-
-			$newWood = $enemyData['wood'] + $wood;
-			if ($newWood > $max1) $newWood = $max1;
-
-			$newStone = $enemyData['stone'] + $stone;
-			if ($newStone > $max2) $newStone = $max2;
-
-			$battleReward[0] = 0;                                    // _won
-			// kaybeden TAM miktari verir (asagidaki UPDATE kirpmasiz dusuyor)
-			$pillageStone = - (int) $stone;
-			$pillageWood  = - (int) $wood;
-			$pillageHonor = - $honorminus;
-			// savunan kazandi: deposuna GERCEKTEN giren miktar (tavana kirpilmis)
-			$defStone     = (int) $newStone - (int) $enemyData['stone'];
-			$defWood      = (int) $newWood  - (int) $enemyData['wood'];
-			$defHonor     = $honorplus;
-
-			$this->data['forthonor'] -= $honorminus;
-			if($this->data['forthonor'] < 0)
-				$this->data['forthonor'] = 0;
-
-			$db->exec("UPDATE players SET fortresswon = fortresswon + 1 WHERE ID = '{$this->data['enemyid']}'");
-			/* ⚠️ `u1` EKLENDI (D-149): kaybetme dalinda da savunmacinin asker kaybi
-			   yazilmali. Yazilmazsa saldirgan kaybetse bile savunmacinin askerleri
-			   olmez — kazanan taraf HIC kayip vermeden savunmus olurdu ve
-			   kazanma/kaybetme dallari tutarsiz davranirdi. */
-			$db->exec("UPDATE fortress SET wood = '{$newWood}', stone = '{$newStone}', u1 = '{$leftsoldier}', u2 = '{$leftmage}', u3 = '{$leftarc}', forthonor = forthonor + {$honorplus} WHERE owner = '{$this->data['enemyid']}'");
-			$db->exec("UPDATE fortress SET wood = wood - {$wood}, stone = stone - {$stone}, u1 = '{$this->data['u1']}', forthonor = GREATEST(0, forthonor - {$honorminus}) WHERE owner = '{$this->data['ID']}'");
+		// GroupSimulation advances past defeated units in formation order. The wall is last.
+		$defeated = (int)$simulation->lasts[1];
+		$lost = min($defeated, $defSoldier + $archer + $mage);
+		foreach (['u1', 'u3', 'u2'] as $key) {
+			$count = min($defeated, (int)$enemyData[$key]);
+			$enemyData[$key] -= $count;
+			$defeated -= $count;
 		}
+		$this->data['u1'] -= $soldier;
+		$won = (bool)$simulation->win;
+		$battleReward[0] = (int)$won;
+		$winner = $won ? $this->data : $enemyData;
+		$loser = $won ? $enemyData : $this->data;
+		[$wood, $stone] = Fortress::loot($loser);
+		[$gainWood, $gainStone] = Fortress::loot($loser, $winner);
+		$honorLoss = min(50, max(0, (int)$loser['forthonor']));
+		$pillageWood = $won ? $gainWood : -$wood;
+		$pillageStone = $won ? $gainStone : -$stone;
+		$pillageHonor = $won ? 100 + $bonus : -$honorLoss;
+		$defWood = $won ? -$wood : $gainWood;
+		$defStone = $won ? -$stone : $gainStone;
+		$defHonor = $won ? -$honorLoss : 100;
 
-		$this->newFortressEnemy(false);
+		$this->data['wood'] += $pillageWood;
+		$this->data['stone'] += $pillageStone;
+		$this->data['forthonor'] += $pillageHonor;
+		$enemyData['wood'] += $defWood;
+		$enemyData['stone'] += $defStone;
+		$enemyData['forthonor'] += $defHonor;
+		$db->prepare('UPDATE players SET fortresswon = fortresswon + 1 WHERE ID = ?')->execute([$winner['ID']]);
+		if ($won) {
+			$this->data['fortresswon']++;
+			if ($this->data['dq_type'] == 2 && $this->data['dq_current'] < $this->data['dq_outof']) {
+				$db->prepare('UPDATE players SET dq_current = dq_current + 1 WHERE ID = ? AND dq_type = 2 AND dq_current < dq_outof')
+					->execute([$this->data['ID']]);
+				$this->data['dq_current']++;
+			}
+		}
+		$save = $db->prepare('UPDATE fortress SET wood = ?, stone = ?, forthonor = ?, u1 = ?, u2 = ?, u3 = ? WHERE owner = ?');
+		foreach ([$this->data, $enemyData] as $side) {
+			$save->execute([$side['wood'], $side['stone'], $side['forthonor'], $side['u1'], $side['u2'], $side['u3'], $side['owner']]);
+		}
 
 		$fightLog = join('&', $fightLog);
 		$ret = [];
 		$ret[] = $fightLog;
 
-		/* fortresspillagerv1: tas / odun / kale onuru / oldurulen asker / okcu / buyucu
-		   Uc birlik sayisi SAVUNMACININ kaybi — saldiran yalniz asker goturdugu
-		   icin kendi kaybi kullanilsaydi okcu/buyucu daima 0 olurdu ve ekranda
-		   uc sayidan ikisi hep bos kalirdi. */
 		/* ★★ INDEKS HARITASI — OYUN ICINDE OLCULDU, ARTIK TAHMIN YOK (2026-08-09)
 		   Her alana 2000+i isaret degeri konup tek bir saldiri yapildi; ekranda
 		   gorunen sayilar haritayi birebir verdi:
@@ -6384,32 +6347,16 @@ class Account extends Player {
 		$pillage[23] = $pillageHonor;
 		$pillage[24] = (int) $soldier;   // sahaya surulen asker (oldurulen degil)
 
-		/* ⚠️ SIRA ONEMLI — IKI PAKET DE AYNI ALANA (`fightresult`) YAZIYOR.
-		   Istemci yaniti "alan adi → deger" olarak isliyor; ayni ad iki kez
-		   gelirse SONUNCUSU kaziyor. Eski kodda ikisinin ICERIGI ayni oldugu icin
-		   bu hic fark etmiyordu, ama artik farklilar: `battlereward` yalniz
-		   "kazandi" bayragini tasiyor, gercek yagma sayilari `fortresspillagerv1`de.
-		   Onceki sirada (pillage → battlereward) yagma sayilari uzerine sifirlarla
-		   dolu battlereward yaziliyor ve odul kutusu BOS kaliyordu.
-		   ⇒ `battlereward` ONCE, `fortresspillagerv1` SON.
-		   `req.php`'nin gunluk gorev tespiti (`battlereward:1` arama) etkilenmez —
-		   o yanit METNINDE ariyor, sirasi onemli degil. */
+		// Keep the pillage packet last. Both payloads use the same client field.
 		$__additionals = $simulation->getAdditionals();
 		$ret[] = 'fightadditionalplayers.r:' . $__additionals;
 		$ret[] = 'fightresult.battlereward:' . implode('/', $battleReward);
 		$ret[] = 'fightresult.fortresspillagerv1:' . implode('/', $pillage);
 		$ret[] = 'timestamp:' . $CURRTIME;
 
-		/* ─── DOVUS GECMISINE YAZ — tip 8 / 9  (Bugs #35) ───────────────────────
-		   ⚠️ Saklanan metin, ekrani AZ ONCE cizen paketlerin TA KENDISI
-		      (`$fightLog` + `fightadditionalplayers`). Yeniden uretmiyoruz:
-		      gecmisten acilan dovus, canli dovusun birebir ayni ekranini cizsin.
-		   ⚠️ Kayit en SONA birakildi. Yukaridaki UPDATE'ler zaten islendi; buradaki
-		      bir hata dovusu geri almaz, o yuzden `storeFightLog` istisnalari
-		      yutuyor ve dovus sonucu her halukarda oyuncuya donuyor. */
 		Fortress::storeFightLog($db, [
 			'attacker'     => (int) $this->data['ID'],
-			'defender'     => $__foughtEnemyId,
+			'defender'     => (int)$enemyData['owner'],
 			'attackername' => (string) $this->data['name'],
 			'defendername' => (string) $enemyName,
 			'won'          => $simulation->win ? 1 : 0,
@@ -6421,8 +6368,7 @@ class Account extends Player {
 			'def_stone'    => $defStone,
 			'def_wood'     => $defWood,
 			'def_honor'    => $defHonor,
-			// savunma sahaya asker + okcu + buyucu suruyor, saldiran yalniz asker
-			'def_units'    => (int) ($defSoldier + $archer + $mage),
+			'def_units'    => $lost,
 			'time'         => (int) $CURRTIME,
 		]);
 
@@ -8202,18 +8148,7 @@ class Account extends Player {
 		$db->exec("DELETE FROM players WHERE ID IN ($idList)");
 	}
 
-	/* ═══ KALE SALDIRISI rakip-doldurma botu (arena botunun kale karşılığı) ═══
-	 *
-	 * NEDEN: genFortressEnemy() `b11 <> 0 AND b0 = <saldıranın b0>` arıyor. Küçük
-	 * sunucuda böyle bir oyuncu yoksa en sondaki "rastgele HERHANGİ bir kale"
-	 * fallback'ine düşüyor ve `players` kaydı olmayan ÖKSÜZ kale satırlarını
-	 * (owner 1/2/3) hedef gösteriyordu → Bugs.txt "Search Enemy doğru hedef
-	 * göstermiyor".
-	 *
-	 * Bot, saldıranın kale profilinden türetilir → dengeli dövüş.
-	 * fortressAttack() rakipten SADECE şunları okur: b11, ul2, ul3, u2, u3, wood, stone.
-	 * honor/pethonor/forthonor = -1 → sıralamalarda ve Hall of Fame'de görünmez.
-	 */
+	// Private fallback when no other eligible fortress is available.
 	public static function createFortressBot($ownerId, $ownerData, $ownerFortress)
 	{
 		$db      = $GLOBALS['db'];
@@ -8284,13 +8219,13 @@ class Account extends Player {
 	}
 
 	// Bir oyuncuya ait tüm geçici KALE botlarını siler (satır + item + fortress).
-	public static function cleanupFortressBots($ownerId)
+	public static function cleanupFortressBots($ownerId, int $keep = 0)
 	{
 		$db      = $GLOBALS['db'];
 		$ownerId = (int) $ownerId;
 		if ($ownerId <= 0) return;
 
-		$ids = $db->query("SELECT ID FROM players WHERE fortress_bot_owner = $ownerId")->fetchAll(PDO::FETCH_COLUMN);
+		$ids = $db->query("SELECT ID FROM players WHERE fortress_bot_owner = $ownerId AND ID <> $keep")->fetchAll(PDO::FETCH_COLUMN);
 		if (!$ids) return;
 
 		$idList = join(',', array_map('intval', $ids));

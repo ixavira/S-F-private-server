@@ -10,6 +10,7 @@ class Player extends Entity{
 	public $hasOrphanItemSlots = false;
 	
 	public $fortress;
+	public $crit_bonus = 0;
 	
 	function __construct($playerData, $items){
 		$this->setPlayerData($playerData, $items);
@@ -184,7 +185,7 @@ class Player extends Entity{
 		}
 	}
 
-	public function getLookatSave(){
+	public function getLookatSave(?array $attackerFortress = null){
 		$ret = [];
 		for($i = 0; $i < 258; $i++)
 			$ret[] = 0;
@@ -272,7 +273,7 @@ class Player extends Entity{
 		// Fortress data by Greg
 		
 		// Attack reward
-		$reward = $this->getFortressEnemyReward();
+		$reward = $this->getFortressEnemyReward($attackerFortress);
 		$ret[228] = $reward[0]; // Enemy win - wood
 		$ret[229] = $reward[1]; // Enemy win - stone
 		
@@ -649,14 +650,10 @@ class Player extends Entity{
 		return $data;
 	}
 	
-	public function getFortressEnemyReward() {
-		// sync with 10% plunder logic
-		$wood = floor($this->fortress['wood'] * 1 / 10);
-		$stone = floor($this->fortress['stone'] * 1 / 10);
-		
-		return array($wood, $stone);
+	public function getFortressEnemyReward(?array $attackerFortress = null) {
+		return Fortress::loot($this->fortress, $attackerFortress);
 	}
-	
+
 	// Unlimited lvls by Greg
 	public static function getExp($lvl)
 	{

@@ -151,11 +151,11 @@ class Underworld{
 		$ret[20] = max($fetch["gather1"], $fetch["gather2"], $fetch["gather3"]);
 		
 		// Soul extractor
-		//$ret[12] = floor(($ret[20] - $fetch["gather2"]) * ($this->getSoulExtractorResources($fetch["extractor"])[0] / 3600)); // Current
-		$ret[12] = floor(($GLOBALS["CURRTIME"] - $fetch["gather2"]) * ($this->getSoulExtractorResources($fetch["extractor"])[0] / 3600) * $GLOBALS['soulbonus']); // Current
-		$ret[13] = $this->getSoulExtractorResources($fetch["extractor"])[1]; // Max
-		$ret[16] = $this->getSoulExtractorResources($fetch["extractor"])[0] * $GLOBALS['soulbonus']; // Per hour
-		
+		[$hourly, $capacity] = $this->getSoulExtractorResources($fetch["extractor"]);
+		$ret[16] = $hourly * $GLOBALS['soulbonus'];
+		$ret[12] = floor(($GLOBALS["CURRTIME"] - $fetch["gather2"]) * ($ret[16] / 3600));
+		$ret[13] = $capacity;
+
 		// Battle
 		// ★ D-97 — client idx 471 (`underworldenemylevel`).
 		// Diyalog metni: "You'll get the most Souls if the lured hero is AT LEAST
@@ -694,7 +694,7 @@ class Underworld{
 			case 13: return [21450, 343200];
 			case 14: return [32175, 643500];
 			case 15: return [49500, 1000000];
-			//case 15: return [49500, 0];
+			default: return [0, 0];
 		}	
 	}
 	

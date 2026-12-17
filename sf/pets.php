@@ -57,7 +57,8 @@ class Pets
 				$qry->bindParam(':ssid', $GLOBALS['ssid']);
 			}
 			$qry->execute();
-			$pD = $qry->fetchAll()[0];
+			$pD = $qry->fetch(PDO::FETCH_ASSOC);
+			if (!$pD) $pD = [];
 			
 			foreach($pD as $key => $data)
 			{
@@ -106,8 +107,11 @@ class Pets
 		
 		$now = Misc::getNow();
 		
-		if ($this->pvpData[0][4] != $now)
+		// Loading an opposing team must never reroll the current player's matchup.
+		if ($selectID === null && (($this->pvpData[0][4] ?? 0) != $now
+			|| (int)($this->pvpData[0][0] ?? 0) === (int)$GLOBALS['playerID'])) {
 			$this->newPvPEnemy();
+		}
 	}
 	
 	public function havePets()
@@ -285,48 +289,16 @@ class Pets
 	
 	public function newPvPEnemy()
 	{
-		// Matchmaking lmao
-		
 		global $db, $playerID;
-		
-		$honor = $this->honor;
-		
-		// First select enemy
-		$sqls = [
-			"pethonor = $honor AND ID <> $playerID",
-			"pethonor > $honor AND ID <> $playerID ORDER BY pethonor ASC",
-			"pethonor < $honor AND ID <> $playerID ORDER BY pethonor DESC"
-		];
-		
-		$enemies = []; // Enemies
-		
-		for($i = 0; $i < count($sqls); $i++)
-		{
-			$qry = $db->query("SELECT ID FROM players WHERE pets <> '' AND " . $sqls[$i] . " LIMIT 5");
-			
-			if ($qry->rowCount() > 0)
-			{
-				$enemies = $qry->fetchAll();
-				break;
-			}
-		}
-		
-		if (count($enemies) == 0)
-			$enemy = $playerID;
-		else
-			$enemy = $enemies[rand(0, (count($enemies) - 1))]["ID"];
-		
-		// Select further data about enemy
-		$qry = $db->query("SELECT petsBest1, petsBest2, petsBest3 FROM players WHERE ID = $enemy");
-		
-		$data = $qry->fetchAll()[0];
-		
-		// [enemy id, defense pet type, defense pet count, defense pet all lvl, reroll time]
-		
-		$now = Misc::getNow();
-		
-		$this->pvpData[0] = [$enemy, $data["petsBest1"], $data["petsBest3"], $data["petsBest2"], $now];
-	
+		$st = $db->prepare("SELECT ID, petsBest1, petsBest2, petsBest3 FROM players
+			WHERE ID <> ? AND pets <> '' AND petsBest1 BETWEEN 1 AND 5 AND petsBest2 > 0 AND petsBest3 > 0
+			ORDER BY ABS(CAST(pethonor AS SIGNED) - ?), RAND() LIMIT 1");
+		$st->execute([(int)$playerID, (int)$this->honor]);
+		$data = $st->fetch(PDO::FETCH_ASSOC);
+		$this->pvpData[0] = $data
+			? [$data['ID'], $data['petsBest1'], $data['petsBest3'], $data['petsBest2'], Misc::getNow()]
+			: [0, 0, 0, 0, 0];
+
 		$petsPvP = json_encode($this->pvpData);
 	
 		$qry = $db->prepare("UPDATE players SET petsPvp = :pvp WHERE ID = $playerID");

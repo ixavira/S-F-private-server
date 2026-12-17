@@ -9271,38 +9271,33 @@ switch (strtolower($act)) {
 		break;
 	case 'fortressenemy':
 		$acc = new Account(null, null, false, false);
-		/* ★ "change opponent" (args[0] == 1). Olculdu: bu act 14 kez cagrilmis ama
-		   HEPSI `args=["0"]` — yani degistirme yolu CANLIDA HIC CALISMAMIS.
-		   Kod okunca iki kusur cikti, ikisi de `newFortressEnemy()` icinde
-		   duzeltildi (para kontrolu + gunluk bedava hak). Burada yalniz sonucu
-		   raporluyoruz: yetmezse rakip DEGISMEZ ve oyuncu hata gorur. */
-		if (isset($args[0]) && $args[0] == '1') {
-			if ($acc->newFortressEnemy() === false) {
-				exit('&Error:need more gold');
+		$previousId = (int)$acc->data['enemyid'];
+		$enemyData = $acc->fortressOpponent();
+		$manual = trim((string)($args[0] ?? '0')) === '1' && $enemyData !== null;
+		if ($manual || !$enemyData) {
+			try {
+				$changed = $acc->newFortressEnemy($manual);
+			} catch (PDOException $e) {
+				error_log('Fortress change rolled back, SQLSTATE ' . $e->getCode());
+				exit('&Error:server busy, please retry');
 			}
+			if (!$changed) {
+				if ($manual && $acc->fortressNextFreeChange() && $acc->data['silver'] < $acc->fortressRerollPrice()) {
+					exit('&Error:need more gold');
+				}
+				exit('&Error:noenemy');
+			}
+			$enemyData = $acc->fortressOpponent();
+			if (!$enemyData) exit('&Error:noenemy');
 		}
-		if ($acc->data["enemyid"] == 0)
-			$acc->newFortressEnemy(false); // New enemy (required) - without money
+		$enemyId = (int)$enemyData['ID'];
 		$ret[] = "ownplayersave.playerSave:" . $acc->getPlayerSave();
-		// Use real player data instead of hardcoded string
-		$enemyId = (int) $acc->data["enemyid"];
-		if ($enemyId <= 0) {
-			exit('&Error:noenemy');
-		}
-		$stmt = $db->prepare("SELECT players.*, fortress.*, guilds.name AS gname FROM players LEFT JOIN fortress ON players.ID = fortress.owner LEFT JOIN guilds ON players.guild = guilds.ID WHERE players.ID = :eid");
-		$stmt->execute([':eid' => $enemyId]);
-		$enemyData = $stmt->fetch(PDO::FETCH_ASSOC);
 		$enemyShield = isset($enemyData['shield_until']) ? (int) $enemyData['shield_until'] : 0;
 		$ownShield = isset($acc->data['shield_until']) ? (int) $acc->data['shield_until'] : 0;
 		$ownShieldHalf = ($ownShield > 0) ? ($ownShield + 3600) : 0;
-		/* ⛔ ESKIDEN sabit `strtotime("tomorrow")` gonderiliyordu — herkese, her
-		   istekte, DB'deki gercek degerden bagimsiz. Ekrandaki "bir sonraki bedava
-		   degisim" sayaci bu yuzden uyduruktu. Artik gercek `fortress.enemytime`
-		   gidiyor; 0 ise bedava hak SU ANDA var demektir (istemci sayac cizmez).
-		   Ayni deger `playerSave[586]`de de okunuyor — iki yer artik tutarli. */
-		$nextFreeEnemyDate = (int) ($acc->data['enemytime'] ?? 0);
+		$nextFreeEnemyDate = $acc->fortressNextFreeChange();
 		$ret[] = "fortressenemyshield:" . $enemyShield;
-		$ret[] = "fortresslastenemyid:" . $enemyId;
+		$ret[] = "fortresslastenemyid:" . $previousId;
 		$ret[] = "fortressnextenemyid:" . $enemyId;
 		$ret[] = "fortressnextfreeenemydate:" . $nextFreeEnemyDate;
 		$ret[] = "fortressprotectiontimerfull:" . $ownShield;
@@ -9313,54 +9308,29 @@ switch (strtolower($act)) {
 		$stmt = $db->prepare("SELECT * FROM items WHERE owner = :eid");
 		$stmt->execute([':eid' => $enemyId]);
 		$enemyItems = $stmt->fetchAll(PDO::FETCH_ASSOC);
-		if ($enemyData) {
-			$enemyPlayer = new Player($enemyData, $enemyItems);
-			$ret[] = "otherplayer.playerlookat:" . $enemyPlayer->getLookatSave();
-			$ret[] = "otherplayername.r:" . $enemyData['name'];
-			$ret[] = "otherplayergroupname.r:" . ($enemyData['gname'] ?? "");
-			$ret[] = "otherplayerunitlevel(4):" . $enemyPlayer->fortressAttackLevels();
-		} else {
-			$ret[] = "otherplayer.playerlookat:{$acc->data['enemyid']}/0/65537/0/100/100/2/0/2/307/305/5/304/1/4/9/0/0/6/1/3/10/10/10/10/10/0/3/0/3/3/0/0/0/0/0/0/0/0/0/0/0/0/0/0/0/0/0/0/0/0/0/0/0/0/0/0/0/0/0/0/0/0/0/0/0/0/0/0/0/0/0/0/0/0/0/0/0/0/0/0/0/0/0/0/0/0/0/0/0/0/0/0/0/0/0/0/0/0/0/0/0/0/0/0/0/0/0/0/0/0/0/0/0/0/0/0/0/0/0/0/0/0/0/0/0/0/0/0/0/0/0/0/0/0/65537/2001/2/6/2/4/5/3/3/3/1/0/0/0/0/0/0/0/0/0/0/0/0/0/0/0/0/10005/0/0/0/0/0/2/6/0/0/0/123/0/0/0/0/0/0/0/0/0/0/0/0/0/0/0/0/0/0/0/0/0/0/0/0/0/0/0/0/0/0/0/0/0/0/0/0/0/0/0/0/0/0/0/0/0/0/0/0/0/0/0/0/0/0/0/0/0/0/0/0/0/0/0/0/0/0/0/0/0/0/0/0/0/0/0/0/0/0/0/0/0/0/0/";
-		}
+		$enemyPlayer = new Player($enemyData, $enemyItems);
+		$enemyPlayer->fortress = $enemyData; // Includes training completed at the preview timestamp.
+		$ret[] = "otherplayer.playerlookat:" . $enemyPlayer->getLookatSave($acc->data);
+		$ret[] = "otherplayername.r:" . $enemyData['name'];
+		$ret[] = "otherplayergroupname.r:" . ($enemyData['gname'] ?? "");
+		$ret[] = "otherplayerunitlevel(4):" . $enemyPlayer->fortressAttackLevels();
 		$ret[] = "Success:";
 		break;
 	case 'fortressattack':
 		$acc = new Account(null, null, false, false);
-		$ua1 = isset($args[0]) ? max(0, (int) $args[0]) : 0;
-		$ua2 = isset($args[1]) ? max(0, (int) $args[1]) : 0;
-		$ua3 = isset($args[2]) ? max(0, (int) $args[2]) : 0;
-
-		// Compatibility:
-		// - old client sends only soldiers in arg[0]
-		// - newer clients can send 3 values
-		$q = $ua1;
-		if ($q < 1) {
-			$q = $ua1 + $ua2 + $ua3;
+		// Older clients put soldiers first. Some send a zero followed by the count.
+		$q = max(0, (int)($args[0] ?? 0));
+		if (!$q) $q = max(0, (int)($args[1] ?? 0)) + max(0, (int)($args[2] ?? 0));
+		try {
+			$res = $acc->fortressAttack($q);
+		} catch (PDOException $e) {
+			error_log('Fortress fight rolled back, SQLSTATE ' . $e->getCode());
+			exit('&Error:server busy, please retry');
 		}
-		$q = min($q, (int) $acc->data['u1']);
-
-		if ($q < 1) {
-			$ret[] = "&Error:more";
-			break;
-		}
-
-		$res = $acc->fortressAttack($q);
 		if (isset($res[0]) && strpos($res[0], '&Error:') === 0) {
 			exit($res[0]);
 		}
 		$ret[] = implode("&", $res);
-		$isWin = false;
-		foreach ($res as $r) {
-			if (strpos($r, "fightresult.battlereward:1") !== false) {
-				$isWin = true;
-				break;
-			}
-		}
-		if ($isWin && $acc->data["dq_type"] == 2 && $acc->data["dq_current"] < $acc->data["dq_outof"]) {
-			$stmt = $db->prepare("UPDATE players SET dq_current = dq_current + 1 WHERE ID = :id");
-			$stmt->execute([':id' => $acc->data['ID']]);
-			$acc->data['dq_current']++;
-		}
 		$ret[] = "Success:";
 		$ret[] = 'ownplayersave.playerSave:' . $acc->getPlayerSave();
 		$ret[] = "combatloglist.s:" . $acc->getCombatLog(); // Update logs
@@ -12550,6 +12520,12 @@ switch (strtolower($act)) {
 		usort($myPets, function ($a, $b) {
 			return $a->lvl - $b->lvl;
 		});
+		if (!$myPets) exit('&Error:more');
+		$petEnemy = (int)$pD->pvpData[0][0];
+		$petType = (int)$pD->pvpData[0][1];
+		if ($petEnemy <= 0 || $petEnemy === (int)$acc->data['ID'] || $petType < 1 || $petType > 5) {
+			exit('&Error:noenemy');
+		}
 		// Enemy Pet class
 		$epD = new Pets(null, null, null, null, $pD->pvpData[0][3], $pD->pvpData[0][0]);
 		for ($i = (($pD->pvpData[0][1] - 1) * 20); $i < (($pD->pvpData[0][1] - 1) * 20 + 20); $i++) {
@@ -12557,6 +12533,10 @@ switch (strtolower($act)) {
 			if ($stats[0] == 0)
 				continue;
 			$enemyPets[] = $epD->petToMonster($stats);
+		}
+		if (!$enemyPets) {
+			$pD->newPvPEnemy();
+			exit('&Error:noenemy');
 		}
 		usort($enemyPets, function ($a, $b) {
 			return $a->lvl - $b->lvl;

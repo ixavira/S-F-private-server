@@ -174,7 +174,8 @@ function sf_auc_settle(PDO $db): void
             $st = $db->prepare("SELECT * FROM sf_auc_lots WHERE id = :i AND status = 'live' FOR UPDATE");
             $st->execute([':i' => (int) $id]);
             $lot = $st->fetch(PDO::FETCH_ASSOC);
-            if (!$lot) { $db->rollBack(); continue; }
+            // A bidder may have extended the lot while we waited for the lock.
+            if (!$lot || (int)$lot['ends'] > time()) { $db->rollBack(); continue; }
             $winner = (int) $lot['leader_id'];
             if ($winner > 0) {
                 $price = (int) $lot['price'];

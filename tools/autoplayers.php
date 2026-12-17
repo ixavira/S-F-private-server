@@ -88,7 +88,16 @@ function sf_ap_cli_heartbeat(string $path, array $last = []): void
         'config_fingerprint' => sf_ap_bootstrap_config_fingerprint($rawConfig),
         'build' => defined('SF_AP_BUILD') ? SF_AP_BUILD : '',
     ];
-    file_put_contents($path, json_encode($payload, JSON_UNESCAPED_SLASHES), LOCK_EX);
+    $json = json_encode($payload, JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE | JSON_THROW_ON_ERROR);
+    $temp = tempnam(dirname($path), 'ap-heartbeat-');
+    if ($temp === false) throw new RuntimeException('Cannot create worker heartbeat.');
+    try {
+        if (file_put_contents($temp, $json) !== strlen($json) || !rename($temp, $path)) {
+            throw new RuntimeException('Cannot publish worker heartbeat.');
+        }
+    } finally {
+        if (is_file($temp)) unlink($temp);
+    }
 }
 
 try {

@@ -201,6 +201,7 @@ function sf_bank_repay(PDO $db, array $player): array
         $st->execute([':p' => $pid]);
         $l = $st->fetch(PDO::FETCH_ASSOC);
         if (!$l) { $db->rollBack(); return ['You have no open loan.', '']; }
+        if ((int)$l['due'] <= time()) { $db->rollBack(); return ['This loan is overdue.', '']; }
         $due = (int) $l['principal'] + (int) $l['interest'];
         if (!sf_ew_change($db, $pid, 'gold', -$due)) { $db->rollBack(); return ['You need ' . number_format($due) . ' gold to repay.', '']; }
         $where = sf_ew_give_item($db, $pid, (array) json_decode((string) $l['item_json'], true), 'bank', 'Loan repaid: ' . $l['item_name']);
@@ -213,18 +214,30 @@ function sf_bank_repay(PDO $db, array $player): array
 /** Overdue loans: the item is forfeited and goes to the Auction House. */
 function sf_bank_default_overdue(PDO $db): void
 {
-    $rows = $db->query("SELECT * FROM sf_bank_loans WHERE status = 'active' AND due <= " . time())->fetchAll(PDO::FETCH_ASSOC);
-    foreach ($rows as $l) {
-        $up = $db->prepare("UPDATE sf_bank_loans SET status = 'defaulted', closed = :t WHERE id = :i AND status = 'active'");
-        $up->execute([':t' => time(), ':i' => (int) $l['id']]);
-        if ($up->rowCount() !== 1) continue;
-        sf_ew_mail($db, (int) $l['player_id'], 'Bank: loan not repaid', 'Your loan was not repaid in time. The bank kept ' . $l['item_name'] . ' and will sell it at the Auction House.');
-        if (!function_exists('sf_auc_create_lot')) require_once __DIR__ . '/auction.php';
+    $ids = $db->query("SELECT id FROM sf_bank_loans WHERE status = 'active' AND due <= " . time())->fetchAll(PDO::FETCH_COLUMN);
+    if (!$ids) return;
+    require_once __DIR__ . '/auction.php';
+    sf_auc_schema($db);
+    foreach ($ids as $id) {
+        $db->beginTransaction();
         try {
-            sf_auc_schema($db);
-            sf_auc_create_lot($db, 'english', (array) json_decode((string) $l['item_json'], true), null,
+            $st = $db->prepare("SELECT * FROM sf_bank_loans WHERE id = ? AND status = 'active' AND due <= ? FOR UPDATE");
+            $st->execute([$id, time()]);
+            $l = $st->fetch(PDO::FETCH_ASSOC);
+            if (!$l) { $db->rollBack(); continue; }
+            $item = json_decode($l['item_json'], true, 512, JSON_THROW_ON_ERROR);
+            if (empty($item['type'])) throw new RuntimeException('Invalid collateral');
+            $lot = sf_auc_create_lot($db, 'english', $item, null,
                 max(1, (int) floor((int) $l['principal'] * 0.5)), 24, 'Forfeited at the bank');
-        } catch (Throwable $e) { error_log('bank → auction: ' . $e->getMessage()); }
+            if (!$lot) throw new RuntimeException('Listing failed');
+            $db->prepare("UPDATE sf_bank_loans SET status = 'defaulted', closed = ? WHERE id = ?")->execute([time(), $id]);
+            $db->commit();
+        } catch (Throwable $e) {
+            if ($db->inTransaction()) $db->rollBack();
+            error_log('Bank listing failed for loan ' . (int)$id . ' - ' . $e->getMessage());
+            continue;
+        }
+        sf_ew_mail($db, (int) $l['player_id'], 'Bank: loan not repaid', 'Your loan was not repaid in time. The bank listed ' . $l['item_name'] . ' at the Auction House.');
     }
 }
 

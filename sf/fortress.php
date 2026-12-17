@@ -101,105 +101,83 @@ class Fortress{
 				) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4"
 			);
 		} catch (Throwable $e) {
-			// Tablo kurulamazsa ozellik sessizce kapali kalir; dovus akisi bozulmaz.
+			// Reads can tolerate missing history. A required battle insert must still succeed.
 		}
 	}
 
-	/**
-	 * Biten bir kale savasini gecmise yazar.
-	 *
-	 * ⚠️ Basarisizlik dovusu IPTAL ETMEZ — kaynaklar/onur bu noktada zaten
-	 *    islenmis durumda. Gecmis kaydi kaybolur, oyun akisi devam eder.
-	 *
-	 * @param array $k attacker, defender, attackername, defendername, won, log,
-	 *                 att_stone/wood/honor/units, def_stone/wood/honor/units, time
-	 */
 	public static function storeFightLog(PDO $db, array $k): void {
-		self::ensureFightLogSchema($db);
-		try {
-			$st = $db->prepare(
-				"INSERT INTO fortressfightlogs
-				 (attacker, defender, attackername, defendername, won, log,
-				  att_stone, att_wood, att_honor, att_units,
-				  def_stone, def_wood, def_honor, def_units, time)
-				 VALUES (:att, :def, :attn, :defn, :won, :log,
-				         :as_, :aw, :ah, :au, :ds, :dw, :dh, :du, :t)"
-			);
-			$st->execute([
-				':att'  => (int) ($k['attacker'] ?? 0),
-				':def'  => (int) ($k['defender'] ?? 0),
-				// isim kolonu 64 karakter — uzun isimde INSERT sessizce dusmesin
-				':attn' => mb_substr((string) ($k['attackername'] ?? ''), 0, 64),
-				':defn' => mb_substr((string) ($k['defendername'] ?? ''), 0, 64),
-				':won'  => (int) ($k['won'] ?? 0),
-				':log'  => (string) ($k['log'] ?? ''),
-				':as_'  => (int) ($k['att_stone'] ?? 0),
-				':aw'   => (int) ($k['att_wood'] ?? 0),
-				':ah'   => (int) ($k['att_honor'] ?? 0),
-				':au'   => (int) ($k['att_units'] ?? 0),
-				':ds'   => (int) ($k['def_stone'] ?? 0),
-				':dw'   => (int) ($k['def_wood'] ?? 0),
-				':dh'   => (int) ($k['def_honor'] ?? 0),
-				':du'   => (int) ($k['def_units'] ?? 0),
-				':t'    => (int) ($k['time'] ?? 0),
-			]);
-		} catch (Throwable $e) {
-			// bkz. yukarida: gecmis kaydi opsiyonel, dovus sonucu degil.
-		}
+		$st = $db->prepare(
+			"INSERT INTO fortressfightlogs
+			 (attacker, defender, attackername, defendername, won, log,
+			  att_stone, att_wood, att_honor, att_units,
+			  def_stone, def_wood, def_honor, def_units, time)
+			 VALUES (:att, :def, :attn, :defn, :won, :log,
+			         :as_, :aw, :ah, :au, :ds, :dw, :dh, :du, :t)"
+		);
+		$st->execute([
+			':att'  => (int) ($k['attacker'] ?? 0),
+			':def'  => (int) ($k['defender'] ?? 0),
+			// isim kolonu 64 karakter — uzun isimde INSERT sessizce dusmesin
+			':attn' => mb_substr((string) ($k['attackername'] ?? ''), 0, 64),
+			':defn' => mb_substr((string) ($k['defendername'] ?? ''), 0, 64),
+			':won'  => (int) ($k['won'] ?? 0),
+			':log'  => (string) ($k['log'] ?? ''),
+			':as_'  => (int) ($k['att_stone'] ?? 0),
+			':aw'   => (int) ($k['att_wood'] ?? 0),
+			':ah'   => (int) ($k['att_honor'] ?? 0),
+			':au'   => (int) ($k['att_units'] ?? 0),
+			':ds'   => (int) ($k['def_stone'] ?? 0),
+			':dw'   => (int) ($k['def_wood'] ?? 0),
+			':dh'   => (int) ($k['def_honor'] ?? 0),
+			':du'   => (int) ($k['def_units'] ?? 0),
+			':t'    => (int) ($k['time'] ?? 0),
+		]);
 	}
 
-	/**
-	 * KALE DISINDAN gelen odun/tasi once GIZLI DEPOYA yazar, tasani ana depoya.
-	 *
-	 * Oyunun kurali: macera/cark/takvim/zar gibi kale disi kaynaklar once gizli
-	 * depoya girer (yagmalanamaz); kapasite dolunca fazlasi normal (yagmalanabilir)
-	 * ana depoya akar.
-	 *
-	 * ⚠️ Ana depo tavanini ASLA asmaz ve tavanin ustundeki mevcut degeri HIC
-	 *    AZALTMAZ — carktaki D-168 veri kaybinin tekrarlanmamasi icin yazim
-	 *    goreli ve kirpma SQL'in icinde.
-	 *
-	 * @return array{safe_wood:int,safe_stone:int,main_wood:int,main_stone:int}
-	 *         gercekten yatan miktarlar
-	 */
-	public static function addOutsideResources(PDO $db, int $pid, int $wood, int $stone): array {
-		$sonuc = ['safe_wood' => 0, 'safe_stone' => 0, 'main_wood' => 0, 'main_stone' => 0];
-		$wood  = max(0, $wood);
-		$stone = max(0, $stone);
-		if ($pid <= 0 || ($wood === 0 && $stone === 0)) { return $sonuc; }
+	/** Existing excess is never a negative reward. */
+	public static function room(array $fort, int $resource): int {
+		$key = $resource === 1 ? 'wood' : 'stone';
+		return max(0, self::getGlobalMaxResources($resource, $fort['b0']) - (int)$fort[$key]);
+	}
 
-		self::ensureSafeDepotSchema($db);
-		$st = $db->prepare('SELECT b0, safe_wood, safe_stone FROM fortress WHERE owner = :pid');
-		$st->execute([':pid' => $pid]);
-		$f = $st->fetch(PDO::FETCH_ASSOC);
-		if (!$f) { return $sonuc; }
-
-		$b0 = (int) $f['b0'];
-		$parca = [
-			1 => ['wood',  'safe_wood',  $wood,  (int) $f['safe_wood']],
-			2 => ['stone', 'safe_stone', $stone, (int) $f['safe_stone']],
-		];
-		foreach ($parca as $res => [$anaKol, $safeKol, $gelen, $mevcut]) {
-			if ($gelen <= 0) { continue; }
-			$limit  = self::getSafeDepotLimit($res, $b0);
-			$yer    = max(0, $limit - $mevcut);
-			$safeye = min($gelen, $yer);
-			$tasan  = $gelen - $safeye;
-
-			if ($safeye > 0) {
-				$db->prepare("UPDATE fortress SET $safeKol = $safeKol + :v WHERE owner = :pid")
-				   ->execute([':v' => $safeye, ':pid' => $pid]);
-				$sonuc['safe_' . $anaKol] = $safeye;
-			}
-			if ($tasan > 0) {
-				$anaMax = (int) self::getGlobalMaxResources($res, $b0);
-				$db->prepare("UPDATE fortress SET $anaKol = LEAST($anaKol + :v, GREATEST($anaKol, :max))
-				              WHERE owner = :pid")
-				   ->execute([':v' => $tasan, ':max' => $anaMax, ':pid' => $pid]);
-				$sonuc['main_' . $anaKol] = $tasan;
-			}
+	/** Gross loss for the defeated side, optionally limited to what the winner can keep. */
+	public static function loot(array $loser, ?array $winner = null): array {
+		$amounts = [];
+		foreach ([1 => 'wood', 2 => 'stone'] as $id => $key) {
+			$gross = intdiv(max(0, (int)$loser[$key]) * 11, 1000);
+			$amounts[] = $winner === null ? $gross : min($gross, self::room($winner, $id));
 		}
-		return $sonuc;
+		return $amounts;
+	}
+
+	/** Fill the safe depot first. Report only amounts actually stored. */
+	public static function addOutsideResources(PDO $db, int $pid, int $wood, int $stone): array {
+		$added = ['safe_wood' => 0, 'safe_stone' => 0, 'main_wood' => 0, 'main_stone' => 0];
+		if ($pid <= 0 || ($wood <= 0 && $stone <= 0)) return $added;
+		$own = !$db->inTransaction();
+		if ($own) {
+			self::ensureSafeDepotSchema($db);
+			$db->beginTransaction();
+		}
+		try {
+			$st = $db->prepare('SELECT b0, wood, stone, safe_wood, safe_stone FROM fortress WHERE owner = ? FOR UPDATE');
+			$st->execute([$pid]);
+			if ($f = $st->fetch(PDO::FETCH_ASSOC)) {
+				foreach ([1 => 'wood', 2 => 'stone'] as $id => $key) {
+					$amount = max(0, $id === 1 ? $wood : $stone);
+					$room = max(0, self::getSafeDepotLimit($id, $f['b0']) - (int)$f['safe_'.$key]);
+					$safe = $added['safe_'.$key] = min($amount, $room);
+					$added['main_'.$key] = min($amount - $safe, self::room($f, $id));
+				}
+				$db->prepare('UPDATE fortress SET safe_wood = safe_wood + :safe_wood, safe_stone = safe_stone + :safe_stone,
+					wood = wood + :main_wood, stone = stone + :main_stone WHERE owner = :pid')->execute($added + ['pid' => $pid]);
+			}
+			if ($own) $db->commit();
+			return $added;
+		} catch (Throwable $e) {
+			if ($own && $db->inTransaction()) $db->rollBack();
+			throw $e;
+		}
 	}
 
 	/**
@@ -228,10 +206,10 @@ class Fortress{
 			$anaBos = max(0, $anaMax - (int) $f[$anaKol]);
 			$aktar  = min($istek, $depoda, $anaBos);
 			if ($aktar <= 0) { continue; }
-			$db->prepare("UPDATE fortress SET $anaKol = $anaKol + :v, $safeKol = $safeKol - :v
-			              WHERE owner = :pid")
-			   ->execute([':v' => $aktar, ':pid' => $pid]);
-			$sonuc[$anaKol] = $aktar;
+			$move = $db->prepare("UPDATE fortress SET $anaKol = $anaKol + ?, $safeKol = $safeKol - ?
+				WHERE owner = ? AND $safeKol >= ? AND $anaKol <= ?");
+			$move->execute([$aktar, $aktar, $pid, $aktar, $anaMax - $aktar]);
+			if ($move->rowCount() === 1) $sonuc[$anaKol] = $aktar;
 		}
 		return $sonuc;
 	}
@@ -1173,7 +1151,11 @@ class Fortress{
 					case 16 : return [(739 + $lvl), 0, 180, 2750, 910, 910, 8250, 0, 7466250];
 					case 17 : return [(739 + $lvl), 0, 185, 2825, 935, 935, 8475, 0, 7881750];
 					
-					default : return[(739 + $lvl), 0, (185 + 10 * $lvl), (2825 + 100 * $lvl), (935 + 50 * $lvl), (935 + 50 * $lvl), (935 + 150 * $lvl), 0, (7881750 + 10000 * $lvl)];
+					default:
+						// Continue the fallback increments from the last tabulated tier.
+						$steps = $lvl - 17;
+						return [739 + $lvl, 0, 185 + 10 * $steps, 2825 + 100 * $steps,
+							935 + 50 * $steps, 935 + 50 * $steps, 8475 + 150 * $steps, 0, 7881750 + 10000 * $steps];
 				}
 			break;
 		}
