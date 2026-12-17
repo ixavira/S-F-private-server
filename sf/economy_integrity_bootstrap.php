@@ -75,15 +75,40 @@ function sf_ei_resolve_cli_binary(): ?string
     return null;
 }
 
-function sf_ei_spawn_worker(): bool
+function sf_schedule_world_maintenance(int $world): void
+{
+    if (PHP_SAPI === 'cli' || $world < 1) return;
+    register_shutdown_function(static function () use ($world): void {
+        $path = sf_ei_runtime_dir() . "/world-$world-maintenance.lock";
+        if (@filemtime($path) > time() - 60) return;
+        $lock = @fopen($path, 'c+');
+        if (!$lock) return;
+        try {
+            if (!flock($lock, LOCK_EX | LOCK_NB)) return;
+            rewind($lock);
+            if ((int) stream_get_contents($lock) > time() - 60) return;
+            if (sf_ei_spawn_worker($world)) {
+                rewind($lock);
+                fwrite($lock, (string) time());
+            } else {
+                error_log("World $world maintenance needs the CLI worker.");
+            }
+        } finally {
+            fclose($lock);
+        }
+    });
+}
+
+function sf_ei_spawn_worker(int $world = 0): bool
 {
     $php = sf_ei_resolve_cli_binary();
-    $script = dirname(__DIR__) . DIRECTORY_SEPARATOR . 'tools' . DIRECTORY_SEPARATOR . 'economy_integrity.php';
+    $script = dirname(__DIR__) . '/tools/' . ($world > 0 ? 'world_maintenance.php' : 'economy_integrity.php');
+    $args = $world > 0 ? ' ' . $world : ' --quiet';
     if ($php === null || !is_file($script)) return false;
 
     if (PHP_OS_FAMILY === 'Windows' && is_callable('popen')) {
         $command = 'start "" /B "' . str_replace('"', '""', $php) . '" "'
-            . str_replace('"', '""', $script) . '" --quiet >NUL 2>&1';
+            . str_replace('"', '""', $script) . '"' . $args . ' >NUL 2>&1';
         $handle = @popen($command, 'r');
         if (is_resource($handle)) {
             @pclose($handle);
@@ -93,7 +118,7 @@ function sf_ei_spawn_worker(): bool
 
     if (PHP_OS_FAMILY !== 'Windows' && is_callable('exec')) {
         $command = 'nohup ' . escapeshellarg($php) . ' ' . escapeshellarg($script)
-            . ' --quiet >/dev/null 2>&1 &';
+            . $args . ' >/dev/null 2>&1 &';
         @exec($command, $discard, $status);
         return $status === 0;
     }

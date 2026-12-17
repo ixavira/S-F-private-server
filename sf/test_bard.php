@@ -1,5 +1,6 @@
 <?php
-require_once 'c:/laragon/www/sf/sf/simulate.php';
+if (PHP_SAPI !== 'cli') exit;
+require_once __DIR__ . '/simulate.php';
 
 // Mock Player Class
 class Player {

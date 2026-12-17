@@ -232,16 +232,19 @@ function sf_bank_default_overdue(PDO $db): void
 
 function sf_bank_bond_settle(PDO $db): void
 {
+    require_once __DIR__ . '/guild_camp.php';
+    sf_camp_schema($db); // Complete DDL before any settlement transaction.
     $now = time();
     /* Sale over → raised gold goes to the guild treasury (or the bond is cancelled). */
     foreach ($db->query("SELECT * FROM sf_bank_bonds WHERE status = 'open' AND (sale_ends <= $now OR sold >= target)")->fetchAll(PDO::FETCH_ASSOC) as $b) {
         $db->beginTransaction();
         try {
             $up = $db->prepare("UPDATE sf_bank_bonds SET status = :s, matures = :m WHERE id = :i AND status = 'open'");
-            $sold = (int) $b['sold'];
+            $locked = $db->prepare("SELECT sold FROM sf_bank_bonds WHERE id = ? AND status = 'open' FOR UPDATE");
+            $locked->execute([$b['id']]);
+            $sold = (int) $locked->fetchColumn();
             $up->execute([':s' => $sold > 0 ? 'active' : 'cancelled', ':m' => $now + (int) $b['days'] * 86400, ':i' => (int) $b['id']]);
             if ($up->rowCount() === 1 && $sold > 0) {
-                if (!function_exists('sf_camp_schema')) require_once __DIR__ . '/guild_camp.php';
                 $db->prepare('INSERT INTO guild_camp_treasury (guild_id, gold) VALUES (:g, :a) ON DUPLICATE KEY UPDATE gold = gold + :a2')
                    ->execute([':g' => (int) $b['guild_id'], ':a' => $sold, ':a2' => $sold]);
                 sf_ew_mail_guild($db, (int) $b['guild_id'], 'Guild bond raised ' . number_format($sold) . ' gold',
@@ -344,13 +347,22 @@ function sf_bank_fund_invest(PDO $db, array $player, int $amount): string
     if ((int) $boss['hp'] * 100 < $minHp * (int) $boss['hp_max']) return 'The fund closes when the boss falls below ' . $minHp . '% HP.';
     $pid = (int) $player['ID'];
     $max = max(1, (int) sf_bank_setting('bankFundMax', 500000000));
-    $q = $db->prepare('SELECT amount FROM sf_bank_fund WHERE boss_id = :b AND player_id = :p');
-    $q->execute([':b' => (int) $boss['id'], ':p' => $pid]);
-    $have = (int) $q->fetchColumn();
     if ($amount < 1) return 'Enter an amount.';
-    if ($have + $amount > $max) return 'You can invest at most ' . number_format($max) . ' gold per boss.';
     $db->beginTransaction();
     try {
+        $current = $db->prepare("SELECT hp, hp_max, ends FROM sf_boss WHERE id = ? AND status = 'live' FOR UPDATE");
+        $current->execute([$boss['id']]);
+        $live = $current->fetch(PDO::FETCH_ASSOC);
+        if (!$live || $live['ends'] <= time() || $live['hp'] * 100 < $minHp * $live['hp_max']) {
+            $db->rollBack();
+            return 'The fund is closed.';
+        }
+        $q = $db->prepare('SELECT amount FROM sf_bank_fund WHERE boss_id = ? AND player_id = ? FOR UPDATE');
+        $q->execute([$boss['id'], $pid]);
+        if ($amount > $max - (int) $q->fetchColumn()) {
+            $db->rollBack();
+            return 'You can invest at most ' . number_format($max) . ' gold per boss.';
+        }
         if (!sf_ew_change($db, $pid, 'gold', -$amount)) { $db->rollBack(); return 'You do not have that much gold.'; }
         $db->prepare('INSERT INTO sf_bank_fund (boss_id, player_id, amount) VALUES (:b, :p, :a) ON DUPLICATE KEY UPDATE amount = amount + :a2')
            ->execute([':b' => (int) $boss['id'], ':p' => $pid, ':a' => $amount, ':a2' => $amount]);
@@ -369,13 +381,22 @@ function sf_bank_settle_fund(PDO $db, int $bossId): void
     if ($status !== 'dead' && $status !== 'fled') return;
     $win = (float) sf_bank_setting('bankFundWinPct', 30);
     $lose = (float) sf_bank_setting('bankFundLosePct', 20);
-    $rows = $db->prepare("SELECT * FROM sf_bank_fund WHERE boss_id = :b AND result = ''");
-    $rows->execute([':b' => $bossId]);
-    foreach ($rows->fetchAll(PDO::FETCH_ASSOC) as $r) {
-        $pay = $status === 'dead' ? (int) floor((int) $r['amount'] * (1 + $win / 100)) : (int) floor((int) $r['amount'] * (1 - $lose / 100));
-        $up = $db->prepare("UPDATE sf_bank_fund SET result = :r, paid = :p WHERE boss_id = :b AND player_id = :pl AND result = ''");
-        $up->execute([':r' => $status === 'dead' ? 'won' : 'lost', ':p' => $pay, ':b' => $bossId, ':pl' => (int) $r['player_id']]);
-        if ($up->rowCount() === 1) sf_ew_payout_add($db, (int) $r['player_id'], $pay, 0, 'fund', 'Boss fund: the boss ' . ($status === 'dead' ? 'died (+' . $win . '%)' : 'fled (−' . $lose . '%)'));
+    $db->beginTransaction();
+    try {
+        $rows = $db->prepare("SELECT player_id, amount FROM sf_bank_fund WHERE boss_id = ? AND result = '' FOR UPDATE");
+        $rows->execute([$bossId]);
+        $up = $db->prepare("UPDATE sf_bank_fund SET result = ?, paid = ? WHERE boss_id = ? AND player_id = ? AND result = ''");
+        foreach ($rows->fetchAll(PDO::FETCH_ASSOC) as $r) {
+            $pay = (int) floor($r['amount'] * (1 + ($status === 'dead' ? $win : -$lose) / 100));
+            $up->execute([$status === 'dead' ? 'won' : 'lost', $pay, $bossId, $r['player_id']]);
+            if ($up->rowCount() !== 1) throw new RuntimeException('Fund changed during settlement.');
+            sf_ew_payout_add($db, (int) $r['player_id'], $pay, 0, 'fund',
+                'Boss fund: the boss ' . ($status === 'dead' ? 'died (+' . $win . '%)' : 'fled (−' . $lose . '%)'));
+        }
+        $db->commit();
+    } catch (Throwable $e) {
+        if ($db->inTransaction()) $db->rollBack();
+        throw $e;
     }
 }
 
@@ -384,13 +405,17 @@ function sf_bank_tick(PDO $db): void
 {
     sf_bank_default_overdue($db);
     sf_bank_bond_settle($db);
-    /* Boss fund rows of bosses that already ended (safety net). */
-    try {
-        foreach ($db->query("SELECT DISTINCT f.boss_id FROM sf_bank_fund f JOIN sf_boss b ON b.id = f.boss_id
-                             WHERE f.result = '' AND b.status IN ('dead','fled')")->fetchAll(PDO::FETCH_COLUMN) as $bid) {
-            sf_bank_settle_fund($db, (int) $bid);
-        }
-    } catch (Throwable $e) { /* boss tables not created yet */ }
+    sf_bank_retry_funds($db);
+}
+
+function sf_bank_retry_funds(PDO $db): void
+{
+    if (!$db->query("SHOW TABLES LIKE 'sf_boss'")->fetchColumn()) return;
+    $ended = $db->query("SELECT DISTINCT f.boss_id FROM sf_bank_fund f JOIN sf_boss b ON b.id = f.boss_id
+                         WHERE f.result = '' AND b.status IN ('dead','fled')");
+    foreach ($ended->fetchAll(PDO::FETCH_COLUMN) as $bid) {
+        sf_bank_settle_fund($db, (int) $bid);
+    }
 }
 
 }

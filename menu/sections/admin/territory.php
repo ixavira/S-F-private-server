@@ -33,10 +33,12 @@ if ($adminPost) {
                 $gid = (int) $q->fetchColumn();
                 if ($gid <= 0) throw new RuntimeException('No guild “' . $who . '”.');
             }
+            $db->beginTransaction();
             sf_terr_tick($db, (int) $season['id']);
             $db->prepare('UPDATE sf_terr_state SET owner = :g, wall = :w, captured_at = :t, shield_until = 0 WHERE region = :r')
                ->execute([':g' => $gid, ':w' => $wall, ':t' => $gid ? time() : 0, ':r' => $r]);
             sf_terr_log($db, (int) $season['id'], $r, 'admin', $gid, 0, $wall, 'Set by admin');
+            $db->commit();
             sf_admin_audit($db, $player, 'territory.set_region', $r, ['owner' => $gid, 'wall' => $wall]);
             $adminMsg = $regs[$r][0] . ' updated.';
         } elseif ($act === 'end_season') {
@@ -50,6 +52,7 @@ if ($adminPost) {
             $adminMsg = 'All targets cleared.';
         }
     } catch (Throwable $e) {
+        if ($db->inTransaction()) $db->rollBack();
         $adminErr = $e->getMessage();
     }
 }

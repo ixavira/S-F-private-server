@@ -18,6 +18,20 @@ declare(strict_types=1);
 
 if (!function_exists('sf_ew_resources')) {
 
+// The first row of a new season or boss cannot itself be locked before insertion.
+function sf_ew_serial_create(PDO $db, string $kind, callable $create)
+{
+    $key = 'sf:' . $kind . ':' . sha1((string) $db->query('SELECT DATABASE()')->fetchColumn());
+    $st = $db->prepare('SELECT GET_LOCK(?, 5)');
+    $st->execute([$key]);
+    if ((int) $st->fetchColumn() !== 1) throw new RuntimeException('World busy. Please retry.');
+    try {
+        return $create();
+    } finally {
+        $db->prepare('SELECT RELEASE_LOCK(?)')->execute([$key]);
+    }
+}
+
 /** key => [label, icon under shop/img, kind]. Gold is shown in gold (DB keeps silver = gold × 100). */
 function sf_ew_resources(): array
 {
@@ -355,8 +369,9 @@ function sf_ew_collect_all(PDO $db, int $pid): array
         $ids = [];
         foreach ($st->fetchAll(PDO::FETCH_ASSOC) as $r) { $gold += (int) $r['gold']; $mush += (int) $r['mush']; $ids[] = (int) $r['id']; }
         if ($ids) {
-            if ($gold > 0) sf_ew_change($db, $pid, 'gold', $gold);
-            if ($mush > 0) sf_ew_change($db, $pid, 'mush', $mush);
+            if (!sf_ew_change($db, $pid, 'gold', $gold) || !sf_ew_change($db, $pid, 'mush', $mush)) {
+                throw new RuntimeException('Payout credit failed.');
+            }
             $db->exec('DELETE FROM sf_payouts WHERE id IN (' . implode(',', $ids) . ')');
         }
         $db->commit();

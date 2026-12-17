@@ -6,8 +6,7 @@
  *     ve oyun içi 26 bağlantı (`gm_mult` / `gm_bonus`) AYNEN kullanılır; burada
  *     yalnız PUAN KAYNAĞI (Mystic XP) ve yeni işlemler (toplu yükseltme, reset) var.
  *
- * ŞEMA (`mystic_schema`, yalnız web sayfası / admin / migration çağırır — oyun
- * isteğinde DDL ÇALIŞMAZ, çünkü MySQL'de DDL açık transaction'ı örtük commit eder):
+ * Schema initialization runs before gameplay or web transactions.
  *   god_mayhem.mystic_exp   BIGINT UNSIGNED  — ömür boyu Mystic XP
  *   god_mayhem.mystic_level INT UNSIGNED     — floor(mystic_exp / xp_per_level) (görüntü/sıralama)
  *   god_mayhem.reset_count  INT UNSIGNED
@@ -43,13 +42,13 @@ function mystic_enabled(): bool
 	return mystic_conf()['enabled'];
 }
 
-/** Kolonları ve log tablosunu kurar. İstek başına bir kez; oyun isteğinden ÇAĞRILMAZ. */
+/** Initialize outside transactions. Schema changes implicitly commit in MySQL. */
 function mystic_schema(PDO $db): void
 {
 	static $done = [];
 	$k = spl_object_id($db);
 	if (isset($done[$k])) return;
-	$done[$k] = true;
+	if ($db->inTransaction()) throw new LogicException('Mystic schema requires an idle connection.');
 	gm_schema($db);
 	try {
 		$q = $db->query("SELECT COLUMN_NAME FROM information_schema.COLUMNS
@@ -59,9 +58,9 @@ function mystic_schema(PDO $db): void
 		if (!isset($have['mystic_exp']))   $add[] = 'ADD COLUMN mystic_exp BIGINT UNSIGNED NOT NULL DEFAULT 0';
 		if (!isset($have['mystic_level'])) $add[] = 'ADD COLUMN mystic_level INT UNSIGNED NOT NULL DEFAULT 0';
 		if (!isset($have['reset_count']))  $add[] = 'ADD COLUMN reset_count INT UNSIGNED NOT NULL DEFAULT 0';
-		if ($add) {
-			$db->exec('ALTER TABLE god_mayhem ' . implode(', ', $add));
-			try { $db->exec('ALTER TABLE god_mayhem ADD KEY idx_mystic_level (mystic_level)'); } catch (Throwable $e) {}
+		if ($add) $db->exec('ALTER TABLE god_mayhem ' . implode(', ', $add));
+		if (!$db->query("SHOW INDEX FROM god_mayhem WHERE Key_name = 'idx_mystic_level'")->fetch()) {
+			$db->exec('ALTER TABLE god_mayhem ADD KEY idx_mystic_level (mystic_level)');
 		}
 		$db->exec("CREATE TABLE IF NOT EXISTS mystic_log (
 			id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
@@ -74,8 +73,10 @@ function mystic_schema(PDO $db): void
 			created_at BIGINT NOT NULL DEFAULT 0,
 			KEY idx_player (player_id, created_at)
 		) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+		$done[$k] = true;
 	} catch (Throwable $e) {
 		if (function_exists('sf_log_game_event')) sf_log_game_event('mystic.schema_failed', ['error' => $e->getMessage()]);
+		throw $e;
 	}
 }
 

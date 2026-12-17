@@ -101,7 +101,7 @@ function sf_pay_coin(string $coin): ?array
  * ⚠️ "KULLANILABILIR" ≠ "OYUNCUYA SUNULAN". Yetkili bir yontemi panelden gizlese
  *    bile burasi onu DONDURMEYE DEVAM EDER — cunku bu kume, ODENMIS ama henuz
  *    onaylanmamis siparislerin arka planda takip edilip teslim edilmesi icin
- *    kullaniliyor (`sf_pay_check_pending_for_player`). Gizleme bu kumeyi de
+ *    kullaniliyor (`sf_pay_poll_pending`). Gizleme bu kumeyi de
  *    daraltsaydi, tam o sirada odeme yapmis oyuncu parasini verip mantarini
  *    ALAMAZDI. Yeni siparis icin `sf_pay_offerable_coins()` kullanilir.
  */
@@ -646,52 +646,28 @@ function sf_pay_next_addr_index(PDO $db, string $coin): int
     return $index;
 }
 
-/**
- * Oyuncunun bekleyen siparişlerini ARKA PLANDA kontrol eder.
- *
- * Neden: Oyuncu ödemeyi yapıp ödeme ekranını kapatırsa o ekrandaki takip durur ve
- * mantar hesabına geçmezdi. Bu fonksiyon oyuncu oyundayken (poll/istek sırasında)
- * devreye girip zinciri kontrol eder ve onay yeterliyse içeriği verir.
- *
- * Maliyet kontrolü: sipariş başına en fazla 60 saniyede bir zincir sorgusu yapılır
- * ve her istekte yalnız TEK sipariş kontrol edilir → oyun akışı yavaşlamaz.
- */
-function sf_pay_check_pending_for_player(PDO $db, int $playerId): void
+// Called by the per-world CLI worker. Never query external providers under a gameplay lock.
+function sf_pay_poll_pending(PDO $db): void
 {
-    // ⚠️ Eskiden burada yalnız `btc_enabled` kontrol ediliyordu. BTC kapatılıp
-    //    sadece LTC açık bırakılsaydı bekleyen LTC siparişleri ARKA PLANDA HİÇ
-    //    kontrol edilmez, ödeme yapan oyuncu mantarını alamazdı. (N1a)
-    if ($playerId <= 0 || !sf_pay_enabled_coins()) {
-        return;
+    if (!sf_pay_enabled_coins()) return;
+    foreach (sf_pay_claim_due_orders($db) as $id) {
+        try { sf_pay_check_order($db, $id); }
+        catch (Throwable $e) { error_log("Order $id check deferred: " . $e->getMessage()); }
     }
+}
 
-    try {
-        $now = time();
-        $stmt = $db->prepare(
-            "SELECT id FROM shop_orders
-             WHERE player_id = :pid
-               AND granted_at = 0
-               AND status NOT IN ('cancelled', 'expired', 'granted', 'choosing', 'giftcard')
-               AND expires_at > :now
-               AND last_checked < :cutoff
-             ORDER BY id DESC LIMIT 1"
-        );
-        $stmt->execute([':pid' => $playerId, ':now' => $now, ':cutoff' => $now - 60]);
-        $row = $stmt->fetch(PDO::FETCH_ASSOC);
-
-        if (!$row) {
-            return;
-        }
-
-        $orderId = (int) $row['id'];
-        // Önce damgayı bas: aynı anda gelen istekler tekrar sorgulamasın.
-        $db->prepare('UPDATE shop_orders SET last_checked = :n WHERE id = :id')
-           ->execute([':n' => $now, ':id' => $orderId]);
-
-        sf_pay_check_order($db, $orderId); // zincirden doğrular, onay yeterliyse içeriği verir
-    } catch (Throwable $e) {
-        // Arka plan işi: oyunu asla bozmasın
-        sf_log_game_event('btc.background_check_failed', ['player' => $playerId, 'message' => $e->getMessage()]);
+function sf_pay_claim_due_orders(PDO $db): Generator
+{
+    $pending = $db->prepare("SELECT id FROM shop_orders WHERE granted_at = 0
+        AND status IN ('pending','unconfirmed','confirming','underpaid')
+        AND satoshi > 0 AND LEFT(address, 8) <> 'pending_'
+        AND (expires_at > ? OR status IN ('unconfirmed','confirming')) AND last_checked < ?
+        ORDER BY last_checked, id LIMIT 20");
+    $pending->execute([time(), time() - 60]);
+    $claim = $db->prepare('UPDATE shop_orders SET last_checked = ? WHERE id = ? AND granted_at = 0 AND last_checked < ?');
+    foreach ($pending->fetchAll(PDO::FETCH_COLUMN) as $id) {
+        $claim->execute([time(), $id, time() - 60]);
+        if ($claim->rowCount() === 1) yield (int) $id;
     }
 }
 
@@ -790,6 +766,12 @@ function sf_pay_create_order(PDO $db, int $playerId, array $article, array $pric
     }
 
     sf_pay_ensure_schema($db);
+    foreach ($content as $item) {
+        if (strtolower((string) ($item['type'] ?? '')) === 'premium') {
+            sf_premium_ensure_schema($db);
+            break;
+        }
+    }
 
     try {
         $now = time();
@@ -1078,6 +1060,9 @@ function sf_pay_check_order(PDO $db, int $orderId): array
     // sorulacak bir şey yok. Sormak, sağlayıcıda anlamsız 404/hata üretirdi.
     // Hediye kartı yolunda da adres yoktur; durumu `status.php` Rewarble
     // kaydından okur (teslimi `sf_rw_approve()` yapar, burası DEĞİL).
+    if ($order['status'] === 'cancelled') {
+        return ['status' => 'cancelled', 'confirmations' => 0, 'received' => 0, 'required' => $required, 'granted' => false, 'coin' => $coin];
+    }
     if (sf_pay_order_needs_coin($order) || sf_pay_order_is_giftcard($order)) {
         $s = sf_pay_order_is_giftcard($order) ? 'giftcard' : 'choosing';
         return ['status' => $s, 'confirmations' => 0, 'received' => 0, 'required' => $required, 'granted' => false, 'coin' => ''];
@@ -1092,7 +1077,7 @@ function sf_pay_check_order(PDO $db, int $orderId): array
     $received = (int) $chain['received'];
     $conf     = (int) $chain['confirmations'];
     $needed   = (int) $order['satoshi'];
-    $minOk    = (int) floor($needed * (1 - $cfg['tolerance_pct'] / 100));
+    $minOk    = max(1, (int) floor($needed * (1 - $cfg['tolerance_pct'] / 100)));
 
     $status = 'pending';
     if ($received > 0) {
@@ -1103,7 +1088,7 @@ function sf_pay_check_order(PDO $db, int $orderId): array
     }
 
     $granted = false;
-    if ($received >= $minOk && $conf >= $required) {
+    if ($needed > 0 && $received >= $minOk && $conf >= $required) {
         $granted = sf_pay_grant_order($db, $orderId);
         if ($granted) {
             $status = 'granted';
@@ -1111,8 +1096,10 @@ function sf_pay_check_order(PDO $db, int $orderId): array
     }
 
     try {
-        $db->prepare('UPDATE shop_orders SET status = :s, confirmations = :c, received_satoshi = :r WHERE id = :id')
-           ->execute([':s' => $status, ':c' => $conf, ':r' => $received, ':id' => $orderId]);
+        $db->prepare("UPDATE shop_orders SET status = IF(granted_at > 0, 'granted', :s),
+                confirmations = :c, received_satoshi = :r
+                WHERE id = :id AND status <> 'cancelled' AND (granted_at = 0 OR :paid = 1)")
+           ->execute([':s' => $status, ':c' => $conf, ':r' => $received, ':id' => $orderId, ':paid' => (int) $granted]);
     } catch (Throwable $e) {
         // non-fatal
     }
@@ -1120,7 +1107,6 @@ function sf_pay_check_order(PDO $db, int $orderId): array
     return ['status' => $status, 'confirmations' => $conf, 'received' => $received, 'required' => $required, 'granted' => $granted, 'coin' => $coin];
 }
 
-/** İçeriği hesaba yatırır. Idempotent: granted_at doluysa tekrar vermez. */
 /**
  * Bir siparişin İÇERİĞİNİ oyuncuya teslim eder.
  *
@@ -1138,56 +1124,65 @@ function sf_pay_check_order(PDO $db, int $orderId): array
  */
 function sf_pay_deliver_content(PDO $db, int $playerId, array $content, bool $skipMush = false, int $orderId = 0): array
 {
+    if (!$db->inTransaction() || !$content) throw new RuntimeException('Invalid payment delivery.');
+    if ($playerId > 0) {
+        $recipient = $db->prepare('SELECT ID FROM players WHERE ID = ? FOR UPDATE');
+        $recipient->execute([$playerId]);
+        if (!$recipient->fetchColumn()) throw new RuntimeException('Payment recipient no longer exists.');
+    }
     $granted = [];
     $mushTypes = ['coins', 'mushroom', 'mushrooms'];
 
     foreach ($content as $c) {
-        if (!is_array($c)) { continue; }
+        if (!is_array($c)) throw new RuntimeException('Invalid order item.');
         $type = strtolower((string) ($c['type'] ?? ''));
+        if ($playerId <= 0 && $type !== 'source_files') throw new RuntimeException('Missing recipient.');
 
         /* ★ PREMIUM — miktar DEĞİL SÜRE taşır (`days`), ve 0 = SÜRESİZ.
            Bu yüzden aşağıdaki "amount <= 0 ise atla" kuralından ÖNCE ele
            alınıyor; sonra ele alınsaydı süresiz premium hiç verilmezdi. */
         if ($type === 'premium') {
             $days = max(0, (int) ($c['days'] ?? $c['amount'] ?? 0));
-            if (function_exists('sf_premium_grant')) {
-                sf_premium_grant($db, $playerId, $days);
-                $granted[] = $days > 0 ? ('Premium ' . $days . ' days') : 'Premium (lifetime)';
-            } else {
-                sf_log_game_event('pay.premium_engine_missing', ['order' => $orderId, 'player' => $playerId]);
-            }
+            sf_premium_grant($db, $playerId, $days);
+            $granted[] = $days > 0 ? ('Premium ' . $days . ' days') : 'Premium (lifetime)';
             continue;
         }
 
         $amount = max(0, (int) ($c['amount'] ?? 0)) + max(0, (int) ($c['bonus'] ?? 0));
-        if ($amount <= 0) { continue; }
+        if ($amount <= 0) throw new RuntimeException('Invalid order quantity.');
         if ($skipMush && in_array($type, $mushTypes, true)) { continue; }
 
-        switch ($type) {
-			case 'source_files':
-				// No automatic download: payment opens a private manual-contact task.
-				$granted[] = 'source files (manual contact pending)';
-				break;
-            case 'coins': case 'mushroom': case 'mushrooms':
-                $db->prepare('UPDATE players SET mush = mush + :v WHERE ID = :id')->execute([':v' => $amount, ':id' => $playerId]);
-                $granted[] = $amount . ' mushrooms';
-                break;
-            case 'gold': case 'silver':
-                $db->prepare('UPDATE players SET silver = silver + :v WHERE ID = :id')->execute([':v' => $amount * 100, ':id' => $playerId]);
-                $granted[] = $amount . ' gold';
-                break;
-            case 'hourglasses': case 'hourglass':
-                $db->prepare('UPDATE players SET hourglass = hourglass + :v WHERE ID = :id')->execute([':v' => $amount, ':id' => $playerId]);
-                $granted[] = $amount . ' hourglasses';
-                break;
-            case 'lucky_coins': case 'luckycoin':
-                $db->prepare('UPDATE players SET luckycoin = luckycoin + :v WHERE ID = :id')->execute([':v' => $amount, ':id' => $playerId]);
-                $granted[] = $amount . ' lucky coins';
-                break;
-            default:
-                sf_log_game_event('btc.unsupported_content', ['order' => $orderId, 'type' => $type, 'amount' => $amount]);
+        if ($type === 'source_files') {
+            $granted[] = 'source files (manual contact pending)';
+            continue;
         }
+        [$column, $units, $label] = match ($type) {
+            'coins', 'mushroom', 'mushrooms' => ['mush', $amount, 'mushrooms'],
+            'gold', 'silver' => ['silver', $amount * 100, 'gold'],
+            'hourglasses', 'hourglass' => ['hourglass', $amount, 'hourglasses'],
+            'lucky_coins', 'luckycoin' => ['luckycoin', $amount, 'lucky coins'],
+            default => throw new RuntimeException('Unsupported order item.'),
+        };
+        $credit = $db->prepare("UPDATE players SET $column = $column + ?, renew = 1 WHERE ID = ?");
+        $credit->execute([$units, $playerId]);
+        if ($credit->rowCount() !== 1) throw new RuntimeException('Payment credit failed.');
+        $granted[] = "$amount $label";
     }
+    return $granted;
+}
+
+// The caller holds the order row lock. Delivery and the receipt commit together.
+function sf_pay_fulfil_locked(PDO $db, array $order, bool $skipMush = false): array
+{
+    $id = (int) $order['id'];
+    $source = sf_pay_order_is_source_files($order);
+    if ((int) $order['player_id'] <= 0 && !$source) throw new RuntimeException('Invalid order recipient.');
+    $content = json_decode((string) $order['content_json'], true, 512, JSON_THROW_ON_ERROR);
+    $granted = sf_pay_deliver_content($db, (int) $order['player_id'], $content, $skipMush, $id);
+    $receipt = $db->prepare("UPDATE shop_orders SET status = 'granted', granted_at = ?, fulfilment_status = ?
+                             WHERE id = ? AND granted_at = 0");
+    $receipt->execute([time(), $source ? 'paid_contact_pending' : '', $id]);
+    if ($receipt->rowCount() !== 1) throw new RuntimeException('Order already processed.');
     return $granted;
 }
 
@@ -1202,29 +1197,22 @@ function sf_pay_grant_order(PDO $db, int $orderId): bool
 		$peekOrder = $peek->fetch(PDO::FETCH_ASSOC);
 		if (!$peekOrder || (int) $peekOrder['granted_at'] > 0) return false;
 		$acExternal = sf_ac_external_begin($db, (int) $peekOrder['player_id'], 'webshop.crypto_grant', ['order_id'=>$orderId]);
+        if ((int) $peekOrder['player_id'] > 0 && !$acExternal) return false;
         $db->beginTransaction();
 
         $stmt = $db->prepare('SELECT * FROM shop_orders WHERE id = :id FOR UPDATE');
         $stmt->execute([':id' => $orderId]);
         $order = $stmt->fetch(PDO::FETCH_ASSOC);
 
-        if (!$order || (int) $order['granted_at'] > 0) {
+        if (!$order || (int) $order['granted_at'] > 0 || (int) $order['player_id'] !== (int) $peekOrder['player_id']
+            || in_array($order['status'], ['giftcard', 'choosing', 'cancelled'], true)) {
             $db->rollBack();
 			sf_ac_external_finish($db, $acExternal, 'skipped');
             return false;
         }
 
         $playerId = (int) $order['player_id'];
-        $content  = json_decode((string) $order['content_json'], true);
-        $granted  = sf_pay_deliver_content($db, $playerId, is_array($content) ? $content : [], false, $orderId);
-		$isSourceFiles = sf_pay_order_is_source_files($order);
-
-        $now = time();
-		$db->prepare('UPDATE shop_orders SET status = :s, granted_at = :g,
-				fulfilment_status = :f WHERE id = :id')
-		   ->execute([':s' => 'granted', ':g' => $now,
-				':f' => $isSourceFiles ? 'paid_contact_pending' : '', ':id' => $orderId]);
-
+        $granted = sf_pay_fulfil_locked($db, $order);
         $db->commit();
 		sf_ac_external_finish($db, $acExternal, 'ok');
 

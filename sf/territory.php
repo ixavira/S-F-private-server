@@ -161,25 +161,45 @@ function sf_terr_season(PDO $db): array
 {
     $s = $db->query("SELECT * FROM sf_terr_seasons WHERE status = 'live' ORDER BY id DESC LIMIT 1")->fetch(PDO::FETCH_ASSOC);
     if ($s) return $s;
-    $days = max(1, (int) sf_terr_setting('terrSeasonDays', 28));
-    $db->prepare('INSERT INTO sf_terr_seasons (started, ends) VALUES (:s, :e)')->execute([':s' => time(), ':e' => time() + $days * 86400]);
-    return $db->query("SELECT * FROM sf_terr_seasons WHERE status = 'live' ORDER BY id DESC LIMIT 1")->fetch(PDO::FETCH_ASSOC);
+    if ($db->inTransaction()) throw new RuntimeException('Season is changing.');
+    return sf_ew_serial_create($db, 'territory', static function () use ($db) {
+        $current = $db->query("SELECT * FROM sf_terr_seasons WHERE status = 'live' ORDER BY id DESC LIMIT 1")->fetch(PDO::FETCH_ASSOC);
+        if ($current) return $current;
+        $days = max(1, (int) sf_terr_setting('terrSeasonDays', 28));
+        $now = time();
+        $db->prepare('INSERT INTO sf_terr_seasons (started, ends) VALUES (?, ?)')->execute([$now, $now + $days * 86400]);
+        return $db->query('SELECT * FROM sf_terr_seasons WHERE id = LAST_INSERT_ID()')->fetch(PDO::FETCH_ASSOC);
+    });
 }
 
 /** Add season points for the time each owned region was held since the last tick. */
 function sf_terr_tick(PDO $db, int $season): void
 {
-    $now = time();
-    $kinds = sf_terr_kinds();
-    $regs = sf_terr_regions();
-    foreach (sf_terr_state($db) as $id => $st) {
-        $dt = max(0, $now - (int) $st['last_tick']);
-        if ($st['owner'] > 0 && $dt > 0) {
+    $own = !$db->inTransaction();
+    if ($own) $db->beginTransaction();
+    try {
+        $lock = $db->prepare("SELECT started, ends FROM sf_terr_seasons WHERE id = ? AND status IN ('live','ending') FOR UPDATE");
+        $lock->execute([$season]);
+        $window = $lock->fetch(PDO::FETCH_ASSOC);
+        if (!$window) throw new RuntimeException('Season has ended. Please refresh.');
+        $kinds = sf_terr_kinds();
+        $regs = sf_terr_regions();
+        $rows = $db->query('SELECT region, owner, last_tick FROM sf_terr_state WHERE owner > 0 ORDER BY region FOR UPDATE')->fetchAll(PDO::FETCH_ASSOC);
+        $now = min(time(), (int) $window['ends']);
+        $award = $db->prepare('INSERT INTO sf_terr_points (season, guild, points) VALUES (?, ?, ?) ON DUPLICATE KEY UPDATE points = points + ?');
+        $advance = $db->prepare('UPDATE sf_terr_state SET last_tick = ? WHERE region = ?');
+        foreach ($rows as $st) {
+            $id = (int) $st['region'];
+            $dt = $now - max((int) $window['started'], (int) $st['last_tick']);
+            if ($dt <= 0) continue;
             $pts = $dt / 3600 * ($kinds[$regs[$id][1]][3] ?? 1);
-            $db->prepare('INSERT INTO sf_terr_points (season, guild, points) VALUES (:s, :g, :p) ON DUPLICATE KEY UPDATE points = points + :p2')
-               ->execute([':s' => $season, ':g' => $st['owner'], ':p' => $pts, ':p2' => $pts]);
+            $award->execute([$season, $st['owner'], $pts, $pts]);
+            $advance->execute([$now, $id]);
         }
-        if ($dt > 0) $db->prepare('UPDATE sf_terr_state SET last_tick = :t WHERE region = :r')->execute([':t' => $now, ':r' => $id]);
+        if ($own) $db->commit();
+    } catch (Throwable $e) {
+        if ($own && $db->inTransaction()) $db->rollBack();
+        throw $e;
     }
 }
 
@@ -252,11 +272,14 @@ function sf_terr_log(PDO $db, int $season, int $region, string $kind, int $guild
 function sf_terr_on_battle(PDO $db, int $winner, int $loser): string
 {
     if (!sf_terr_enabled() || $winner <= 0) return '';
-    $tq = $db->prepare('SELECT region FROM sf_terr_targets WHERE guild_id = :g');
+    // Lock the season before any map row, as in scoring and season close.
+    $live = $db->query("SELECT id, ends FROM sf_terr_seasons WHERE status = 'live' ORDER BY id DESC LIMIT 1 FOR UPDATE")->fetch(PDO::FETCH_ASSOC);
+    if (!$live || (int) $live['ends'] <= time()) return '';
+    $season = (int) $live['id'];
+    $tq = $db->prepare('SELECT region FROM sf_terr_targets WHERE guild_id = :g FOR UPDATE');
     $tq->execute([':g' => $winner]);
     $region = (int) $tq->fetchColumn();
     if ($region <= 0) return '';
-    $season = (int) sf_terr_season($db)['id'];
     $st = $db->prepare('SELECT * FROM sf_terr_state WHERE region = :r FOR UPDATE');
     $st->execute([':r' => $region]);
     $row = $st->fetch(PDO::FETCH_ASSOC);
@@ -311,6 +334,8 @@ function sf_terr_raise_wall(PDO $db, array $player, int $region): string
     sf_camp_schema($db);
     $db->beginTransaction();
     try {
+        $season = $db->query("SELECT id FROM sf_terr_seasons WHERE status = 'live' AND ends > UNIX_TIMESTAMP() ORDER BY id DESC LIMIT 1 FOR UPDATE")->fetchColumn();
+        if (!$season) { $db->rollBack(); return 'Season ending. Please refresh.'; }
         $st = $db->prepare('SELECT * FROM sf_terr_state WHERE region = :r FOR UPDATE');
         $st->execute([':r' => $region]);
         $row = $st->fetch(PDO::FETCH_ASSOC);
@@ -323,7 +348,7 @@ function sf_terr_raise_wall(PDO $db, array $player, int $region): string
         $up->execute([':c' => $cost, ':c2' => $cost, ':g' => $gid]);
         if ($up->rowCount() !== 1) { $db->rollBack(); return 'The guild treasury needs ' . number_format($cost) . ' gold (members deposit gold in Menu - Guild Camp).'; }
         $db->prepare('UPDATE sf_terr_state SET wall = :w WHERE region = :r')->execute([':w' => $to, ':r' => $region]);
-        sf_terr_log($db, (int) sf_terr_season($db)['id'], $region, 'wall', $gid, 0, $to, 'Raised by ' . $player['name']);
+        sf_terr_log($db, (int) $season, $region, 'wall', $gid, 0, $to, 'Raised by ' . $player['name']);
         $db->commit();
     } catch (Throwable $e) {
         if ($db->inTransaction()) $db->rollBack();

@@ -17,9 +17,15 @@ require_once __DIR__ . '/../../sf/territory.php';
 /** @var PDO $db @var array $player */
 
 sf_terr_schema($db);
-try { sf_terr_maybe_end_season($db); } catch (Throwable $e) { error_log('terr season: ' . $e->getMessage()); }
-$__season = sf_terr_season($db);
-sf_terr_tick($db, (int) $__season['id']);
+try {
+    sf_terr_maybe_end_season($db);
+    $__season = sf_terr_season($db);
+    sf_terr_tick($db, (int) $__season['id']);
+} catch (Throwable $e) {
+    error_log('Territory update: ' . $e->getMessage());
+    echo '<div class="msg err">The territory map is updating. Please refresh.</div>';
+    return;
+}
 
 if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST' && isset($_POST['tw_act'])) {
     $act = (string) $_POST['tw_act'];

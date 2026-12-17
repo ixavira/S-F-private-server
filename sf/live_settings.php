@@ -222,11 +222,16 @@ function sf_live_settings_can_edit(?array $player): bool
 
 /* ─── Saving ─────────────────────────────────────────────────────────────── */
 
+function sf_live_settings_revision(array $store): string
+{
+    return hash('sha256', serialize($store));
+}
+
 /**
  * Write the whole store atomically (temp file + rename, under a lock), after
  * saving a timestamped backup of the previous file. Keeps the newest 50 backups.
  */
-function sf_live_settings_save(array $data, string $by): bool
+function sf_live_settings_save(array $data, string $by, string $expectedRevision): bool
 {
     $dir = sf_live_settings_dir();
     if (!is_dir($dir) && !@mkdir($dir, 0775, true)) return false;
@@ -234,8 +239,11 @@ function sf_live_settings_save(array $data, string $by): bool
     if (!is_dir($bdir)) @mkdir($bdir, 0775, true);
 
     $lock = @fopen($dir . '/.lock', 'c');
-    if ($lock) flock($lock, LOCK_EX);
+    if (!$lock) return false;
+    if (!flock($lock, LOCK_EX)) { fclose($lock); return false; }
     try {
+        // Compare under the write lock, including edits made while the form was open.
+        if (!hash_equals(sf_live_settings_revision(sf_live_settings_load(true)), $expectedRevision)) return false;
         $file = sf_live_settings_file();
         if (is_file($file)) {
             @copy($file, $bdir . '/live_settings_' . date('Ymd_His') . '_' . substr(bin2hex(random_bytes(3)), 0, 6) . '.json');

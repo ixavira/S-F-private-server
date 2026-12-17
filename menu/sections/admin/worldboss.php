@@ -21,9 +21,8 @@ if ($adminPost) {
         $live = $db->query("SELECT * FROM sf_boss WHERE status = 'live' ORDER BY id DESC LIMIT 1")->fetch(PDO::FETCH_ASSOC);
         if ($act === 'spawn') {
             if ($live) throw new RuntimeException('A boss is already alive. End it first.');
-            $b = sf_boss_spawn($db, (string) ($_POST['bkey'] ?? ''));
             $hp = sf_ew_int($_POST['hp'] ?? '');
-            if ($hp > 0) $db->prepare('UPDATE sf_boss SET hp = :h, hp_max = :h2 WHERE id = :i')->execute([':h' => $hp, ':h2' => $hp, ':i' => (int) $b['id']]);
+            $b = sf_boss_spawn($db, (string) ($_POST['bkey'] ?? ''), false, $hp);
             sf_admin_audit($db, $player, 'boss.spawn', (int) $b['id'], ['key' => $b['bkey'], 'hp' => $hp]);
             $adminMsg = $roster[$b['bkey']][0] . ' has appeared.';
         } elseif ($act === 'set_hp' && $live) {
@@ -32,8 +31,9 @@ if ($adminPost) {
             sf_admin_audit($db, $player, 'boss.set_hp', (int) $live['id'], ['hp' => $hp]);
             $adminMsg = 'HP changed.';
         } elseif (($act === 'kill' || $act === 'flee') && $live) {
-            $db->prepare("UPDATE sf_boss SET hp = :h, status = :s, finished = :t WHERE id = :i")
-               ->execute([':h' => $act === 'kill' ? 0 : (int) $live['hp'], ':s' => $act === 'kill' ? 'dead' : 'fled', ':t' => time(), ':i' => (int) $live['id']]);
+            $end = $db->prepare("UPDATE sf_boss SET hp = :h, status = :s, finished = :t WHERE id = :i AND status = 'live'");
+            $end->execute([':h' => $act === 'kill' ? 0 : (int) $live['hp'], ':s' => $act === 'kill' ? 'dead' : 'fled', ':t' => time(), ':i' => (int) $live['id']]);
+            if (!$end->rowCount()) throw new RuntimeException('This boss has already ended.');
             sf_boss_pay($db, (int) $live['id']);
             sf_admin_audit($db, $player, 'boss.' . $act, (int) $live['id'], []);
             $adminMsg = $act === 'kill' ? 'The boss was killed and rewards were given.' : 'The boss fled (consolation chests given).';

@@ -53,6 +53,8 @@ if ($adminPost) {
     $act = (string) ($_POST['act'] ?? '');
     if (!$canEdit) {
         $adminErr = 'You can view these settings, but only the editors can change them.';
+    } elseif (!hash_equals(sf_live_settings_revision($store), (string) ($_POST['revision'] ?? ''))) {
+        $adminErr = 'Settings changed since you opened this page. Review the current values and try again.';
     } elseif (!$dirOk) {
         $adminErr = 'The folder sf/data is not writable on the server. Create it and allow PHP to write to it.';
     } else {
@@ -174,14 +176,14 @@ if ($adminPost) {
         }
 
         if ($adminErr === '' && $changes) {
-            if (sf_live_settings_save($new, $by)) {
+            if (sf_live_settings_save($new, $by, sf_live_settings_revision($store))) {
                 foreach ($changes as [$area, $key, $from, $to]) sf_live_settings_log($by, $area, (string) $key, $from, $to);
                 sf_admin_audit($db, $player, 'settings.' . $act, 0, ['changes' => array_slice($changes, 0, 50)]);
                 $adminMsg .= count($changes) . ' change(s) saved. They apply to every world on the next request.';
                 $store = sf_live_settings_load(true);
                 $canEdit = sf_live_settings_can_edit($player);
             } else {
-                $adminErr = 'Could not write sf/data/live_settings.json. Check that PHP can write to the sf/data folder.';
+                $adminErr = 'Save failed or another editor changed the settings. Reload and retry. Check sf/data write permissions if this continues.';
             }
         } elseif ($adminErr === '' && $adminMsg === '') {
             $adminMsg = 'Nothing changed.';
@@ -189,6 +191,7 @@ if ($adminPost) {
     }
 }
 
+$revision = sf_live_settings_revision($store);
 $changedCount = count($store['settings']) + count($store['shop']) + count($store['mystic']);
 ?>
 <style>
@@ -253,7 +256,7 @@ $changedCount = count($store['settings']) + count($store['shop']) + count($store
       if (!$keys) continue; ?>
     <form method="post" class="panel gs-group<?= $canEdit ? '' : ' gs-ro' ?>" data-gs-group
           onsubmit="return gsConfirm(this)">
-      <input type="hidden" name="t" value="<?= e($csrf) ?>">
+      <input type="hidden" name="t" value="<?= e($csrf) ?>"><input type="hidden" name="revision" value="<?= $revision ?>">
       <input type="hidden" name="act" value="save_game">
       <h2><?= e($gLabel) ?></h2>
       <?php foreach ($keys as $key):
@@ -326,7 +329,7 @@ $changedCount = count($store['settings']) + count($store['shop']) + count($store
   <input type="search" class="gs-search" placeholder="Search…" data-gs-search aria-label="Search" style="margin-bottom:18px">
   <?php foreach ($sections as $sec => $rows): ?>
     <form method="post" class="panel gs-group<?= $canEdit ? '' : ' gs-ro' ?>" data-gs-group onsubmit="return gsConfirm(this)">
-      <input type="hidden" name="t" value="<?= e($csrf) ?>">
+      <input type="hidden" name="t" value="<?= e($csrf) ?>"><input type="hidden" name="revision" value="<?= $revision ?>">
       <input type="hidden" name="act" value="save_<?= e($area) ?>">
       <h2><?= e(ucwords(str_replace('_', ' ', (string) $sec))) ?></h2>
       <div class="adm-scroll">
@@ -368,7 +371,7 @@ $changedCount = count($store['settings']) + count($store['shop']) + count($store
     <?php if ($store['editors'] === []): ?>
       <div class="gs-note warn" style="margin-top:12px">No editors yet — every admin can change settings.</div>
       <?php if ($canEdit): ?>
-        <form method="post" style="margin-top:8px"><input type="hidden" name="t" value="<?= e($csrf) ?>">
+        <form method="post" style="margin-top:8px"><input type="hidden" name="t" value="<?= e($csrf) ?>"><input type="hidden" name="revision" value="<?= $revision ?>">
           <button type="submit" name="act" value="editor_lock_me">Only I can edit (<?= e($meTag) ?>)</button></form>
       <?php endif; ?>
     <?php else: ?>
@@ -376,14 +379,14 @@ $changedCount = count($store['settings']) + count($store['shop']) + count($store
       <?php foreach ($store['editors'] as $tag): ?>
         <tr><td><b><?= e($tag) ?></b> <?= $tag === $meTag ? '<span class="gs-badge green">you</span>' : '' ?></td>
           <td style="text-align:right"><?php if ($canEdit): ?>
-            <form method="post" style="display:inline"><input type="hidden" name="t" value="<?= e($csrf) ?>"><input type="hidden" name="tag" value="<?= e($tag) ?>">
+            <form method="post" style="display:inline"><input type="hidden" name="t" value="<?= e($csrf) ?>"><input type="hidden" name="revision" value="<?= $revision ?>"><input type="hidden" name="tag" value="<?= e($tag) ?>">
               <button type="submit" class="ghost" name="act" value="editor_remove" onclick="return confirm('Remove <?= e($tag) ?> as editor?')">Remove</button></form>
           <?php endif; ?></td></tr>
       <?php endforeach; ?>
       </tbody></table>
     <?php endif; ?>
     <?php if ($canEdit): ?>
-      <form method="post" class="adm-form" style="margin-top:16px;max-width:520px"><input type="hidden" name="t" value="<?= e($csrf) ?>">
+      <form method="post" class="adm-form" style="margin-top:16px;max-width:520px"><input type="hidden" name="t" value="<?= e($csrf) ?>"><input type="hidden" name="revision" value="<?= $revision ?>">
         <div><label>Add editor (world:id, or ID on this world)</label><input type="text" name="tag" placeholder="1:15" required></div>
         <div><button type="submit" name="act" value="editor_add">Add</button></div>
       </form>
@@ -415,7 +418,7 @@ $changedCount = count($store['settings']) + count($store['shop']) + count($store
       <table class="gs-tbl" style="margin-top:10px"><tbody>
       <?php foreach (array_slice($baks, 0, 20) as $b): $bn = basename($b); ?>
         <tr><td><code><?= e($bn) ?></code></td><td><?= e(date('Y-m-d H:i:s', (int) @filemtime($b))) ?></td>
-          <td style="text-align:right"><?php if ($canEdit): ?><form method="post" style="display:inline"><input type="hidden" name="t" value="<?= e($csrf) ?>"><input type="hidden" name="file" value="<?= e($bn) ?>">
+          <td style="text-align:right"><?php if ($canEdit): ?><form method="post" style="display:inline"><input type="hidden" name="t" value="<?= e($csrf) ?>"><input type="hidden" name="revision" value="<?= $revision ?>"><input type="hidden" name="file" value="<?= e($bn) ?>">
             <button type="submit" class="ghost" name="act" value="restore_backup" onclick="return confirm('Restore this backup? Current values are backed up first.')">Restore</button></form><?php endif; ?></td></tr>
       <?php endforeach; ?>
       </tbody></table>
@@ -427,11 +430,11 @@ $changedCount = count($store['settings']) + count($store['shop']) + count($store
     <p class="hint">Copy this to keep your changes, or paste a saved copy below to load it.</p>
     <textarea readonly rows="8" style="font-family:monospace;font-size:12px;margin-top:10px"><?= e((string) json_encode(['settings' => $store['settings'] ?: new stdClass(), 'shop' => $store['shop'] ?: new stdClass(), 'mystic' => $store['mystic'] ?: new stdClass()], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES)) ?></textarea>
     <?php if ($canEdit): ?>
-      <form method="post" style="margin-top:12px"><input type="hidden" name="t" value="<?= e($csrf) ?>">
+      <form method="post" style="margin-top:12px"><input type="hidden" name="t" value="<?= e($csrf) ?>"><input type="hidden" name="revision" value="<?= $revision ?>">
         <textarea name="json" rows="5" placeholder='{"settings":{...},"shop":{...},"mystic":{...}}' style="font-family:monospace;font-size:12px"></textarea>
         <div class="gs-save"><button type="submit" name="act" value="import" onclick="return confirm('Load these values? Values not in the paste stay as they are.')">Import</button></div>
       </form>
-      <form method="post" class="adm-form" style="margin-top:18px;max-width:520px"><input type="hidden" name="t" value="<?= e($csrf) ?>">
+      <form method="post" class="adm-form" style="margin-top:18px;max-width:520px"><input type="hidden" name="t" value="<?= e($csrf) ?>"><input type="hidden" name="revision" value="<?= $revision ?>">
         <div><label>Type RESET to remove every change</label><input type="text" name="confirm" autocomplete="off"></div>
         <div><button type="submit" class="danger" name="act" value="reset_all">Back to settings.php</button></div>
       </form>

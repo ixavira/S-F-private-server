@@ -76,28 +76,34 @@ function sf_boss_current(PDO $db): ?array
     $b = $db->query("SELECT * FROM sf_boss WHERE status = 'live' ORDER BY id DESC LIMIT 1")->fetch(PDO::FETCH_ASSOC);
     if ($b) return $b;
     if (!sf_boss_enabled()) return null;
-    /* Wait a little between bosses. */
-    $last = $db->query('SELECT finished FROM sf_boss ORDER BY id DESC LIMIT 1')->fetchColumn();
-    $gap = max(0, (int) sf_boss_setting('bossRespawnHours', 12)) * 3600;
-    if ($last && time() < (int) $last + $gap) return null;
-    return sf_boss_spawn($db);
+    return sf_boss_spawn($db, '', true);
 }
 
-function sf_boss_spawn(PDO $db, string $key = ''): array
+function sf_boss_spawn(PDO $db, string $key = '', bool $automatic = false, int $overrideHp = 0): ?array
 {
-    $roster = sf_boss_roster();
-    if (!isset($roster[$key])) {
-        $prev = (string) $db->query('SELECT bkey FROM sf_boss ORDER BY id DESC LIMIT 1')->fetchColumn();
-        $keys = array_keys($roster);
-        $i = array_search($prev, $keys, true);
-        $key = $keys[$i === false ? 0 : ($i + 1) % count($keys)];
-    }
-    $active = (int) $db->query('SELECT COUNT(*) FROM players WHERE poll > ' . (time() - 7 * 86400))->fetchColumn();
-    $hp = max(1, (int) sf_boss_setting('bossHpPerPlayer', 5000000000)) * max((int) sf_boss_setting('bossMinPlayers', 5), $active);
-    $days = max(1, (int) sf_boss_setting('bossDays', 7));
-    $db->prepare('INSERT INTO sf_boss (bkey, hp_max, hp, started, ends) VALUES (:k, :h, :h2, :s, :e)')
-       ->execute([':k' => $key, ':h' => $hp, ':h2' => $hp, ':s' => time(), ':e' => time() + $days * 86400]);
-    return $db->query("SELECT * FROM sf_boss WHERE status = 'live' ORDER BY id DESC LIMIT 1")->fetch(PDO::FETCH_ASSOC);
+    return sf_ew_serial_create($db, 'boss', static function () use ($db, $key, $automatic, $overrideHp) {
+        $live = $db->query("SELECT * FROM sf_boss WHERE status = 'live' ORDER BY id DESC LIMIT 1")->fetch(PDO::FETCH_ASSOC);
+        if ($live) {
+            if ($automatic) return $live;
+            throw new RuntimeException('A boss is already alive.');
+        }
+        $last = $db->query('SELECT finished, bkey FROM sf_boss ORDER BY id DESC LIMIT 1')->fetch(PDO::FETCH_ASSOC);
+        $gap = max(0, (int) sf_boss_setting('bossRespawnHours', 12)) * 3600;
+        if ($automatic && $last && time() < (int) $last['finished'] + $gap) return null;
+        $roster = sf_boss_roster();
+        if (!isset($roster[$key])) {
+            $prev = (string) ($last['bkey'] ?? '');
+            $keys = array_keys($roster);
+            $i = array_search($prev, $keys, true);
+            $key = $keys[$i === false ? 0 : ($i + 1) % count($keys)];
+        }
+        $active = (int) $db->query('SELECT COUNT(*) FROM players WHERE poll > ' . (time() - 7 * 86400))->fetchColumn();
+        $hp = $overrideHp > 0 ? $overrideHp : max(1, (int) sf_boss_setting('bossHpPerPlayer', 5000000000)) * max((int) sf_boss_setting('bossMinPlayers', 5), $active);
+        $days = max(1, (int) sf_boss_setting('bossDays', 7));
+        $db->prepare('INSERT INTO sf_boss (bkey, hp_max, hp, started, ends) VALUES (:k, :h, :h2, :s, :e)')
+           ->execute([':k' => $key, ':h' => $hp, ':h2' => $hp, ':s' => time(), ':e' => time() + $days * 86400]);
+        return $db->query('SELECT * FROM sf_boss WHERE id = LAST_INSERT_ID()')->fetch(PDO::FETCH_ASSOC);
+    });
 }
 
 /** Seconds until this player may attack for free again. */
@@ -191,7 +197,10 @@ function sf_boss_attack(PDO $db, array $player, bool $paid): array
         if ($ac) sf_ac_external_finish($db, $ac, 'failed');
         throw $e;
     }
-    if ($killed) sf_boss_pay($db, (int) $boss['id']);
+    if ($killed) {
+        try { sf_boss_pay($db, (int) $boss['id']); }
+        catch (Throwable $e) { error_log('Boss payout deferred: ' . $e->getMessage()); }
+    }
     $roll['damage'] = $dmg;
     return ['ok' => true, 'error' => '', 'result' => $roll, 'killed' => $killed, 'paid' => $cdLeft > 0];
 }
@@ -201,8 +210,11 @@ function sf_boss_finish_if_over(PDO $db): void
 {
     $st = $db->prepare("UPDATE sf_boss SET status = 'fled', finished = :t WHERE status = 'live' AND ends <= :t2");
     $st->execute([':t' => time(), ':t2' => time()]);
-    if ($st->rowCount() > 0) {
-        foreach ($db->query("SELECT id FROM sf_boss WHERE status = 'fled' AND paid = 0")->fetchAll(PDO::FETCH_COLUMN) as $id) sf_boss_pay($db, (int) $id);
+    // A previous request may have stopped between the killing blow and payout.
+    $ids = $db->query("SELECT id FROM sf_boss WHERE status IN ('dead','fled') AND paid = 0 ORDER BY id")->fetchAll(PDO::FETCH_COLUMN);
+    foreach ($ids as $id) {
+        try { sf_boss_pay($db, (int) $id); }
+        catch (Throwable $e) { error_log("Boss $id payout deferred: " . $e->getMessage()); }
     }
 }
 

@@ -455,6 +455,7 @@ function sf_rw_approve(PDO $db, int $id, int $adminId, string $note = '', int $b
 		}
 		if ($peekPlayerId > 0) {
 			$acExternal = sf_ac_external_begin($db, $peekPlayerId, 'webshop.giftcard_grant', ['submission_id' => $id, 'admin_id' => $adminId]);
+            if (!$acExternal) throw new RuntimeException('Account busy.');
 		}
         $db->beginTransaction();
 
@@ -505,39 +506,18 @@ function sf_rw_approve(PDO $db, int $id, int $adminId, string $note = '', int $b
             }
         }
 
-        /* ★ SİPARİŞE BAĞLI MANTAR-DIŞI İÇERİK (premium abonelik) — liste md.21.
-           ⛔ ÖNCEDEN YOKTU: bu fonksiyon yalnız `rewarble_codes.mush` veriyordu.
-              Hediye kartıyla premium alan oyuncu parasını öder, premium ALMAZDI.
-
-           ⚠️ `skipMush = true`: mantar YUKARIDA dondurulmuş tutardan zaten
-              verildi; siparişin içeriğinden tekrar verilirse ÇİFT ÖDEME olur.
-           ⚠️ Sipariş `granted` işaretleniyor ki kripto tarafı (`sf_pay_check_order`)
-              aynı içeriği ikinci kez teslim etmeye kalkmasın.
-           ⚠️ Teslim başarısız olsa bile onay geri alınmaz: mantar verilmiş
-              durumda ve kod harcandı; hata log'a düşer, yetkili elle tamamlar. */
-        $__oid = (int) ($row['order_id'] ?? 0);
-        if ($__oid > 0 && function_exists('sf_pay_deliver_content')) {
-            try {
-                $__o = $db->prepare('SELECT player_id, article_identifier, content_json, granted_at FROM shop_orders WHERE id = :id FOR UPDATE');
-                $__o->execute([':id' => $__oid]);
-                $__ord = $__o->fetch(PDO::FETCH_ASSOC);
-                if ($__ord && (int) $__ord['granted_at'] === 0) {
-                    $__c = json_decode((string) $__ord['content_json'], true);
-                    $__extra = sf_pay_deliver_content($db, (int) $row['player_id'], is_array($__c) ? $__c : [], true, $__oid);
-                    $__source = sf_pay_order_is_source_files($__ord);
-                    $db->prepare("UPDATE shop_orders SET status = 'granted', granted_at = :g,
-                            fulfilment_status = CASE WHEN :f <> '' THEN :f ELSE fulfilment_status END
-                          WHERE id = :id")
-                       ->execute([':g' => time(), ':f' => $__source ? 'paid_contact_pending' : '', ':id' => $__oid]);
-                    if ($__extra) {
-                        sf_log_game_event('rewarble.order_content_granted',
-                            ['id' => $id, 'order' => $__oid, 'granted' => implode(' + ', $__extra)]);
-                    }
-                }
-            } catch (Throwable $__e) {
-                sf_log_game_event('rewarble.order_content_failed',
-                    ['id' => $id, 'order' => $__oid, 'message' => $__e->getMessage()]);
+        // A linked order must be delivered in the same transaction as the code.
+        $orderId = (int) ($row['order_id'] ?? 0);
+        if ($orderId > 0) {
+            $stmt = $db->prepare('SELECT * FROM shop_orders WHERE id = ? FOR UPDATE');
+            $stmt->execute([$orderId]);
+            $order = $stmt->fetch(PDO::FETCH_ASSOC);
+            if (!$order || !sf_pay_order_is_giftcard($order) || (int) $order['granted_at'] !== 0
+                || (int) $order['player_id'] !== (int) $row['player_id']
+                || $order['article_identifier'] !== $row['article_identifier']) {
+                throw new RuntimeException('Linked order is no longer available.');
             }
+            sf_pay_fulfil_locked($db, $order, true);
         }
 
         $db->commit();

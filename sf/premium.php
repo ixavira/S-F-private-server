@@ -89,7 +89,8 @@ function sf_premium_label(array $p, ?int $now = null): string
  */
 function sf_premium_grant(PDO $db, int $playerId, int $days = 0, ?int $now = null): int
 {
-    sf_premium_ensure_schema($db);
+    // Never run schema changes inside a payment transaction (implicit commit).
+    if (!$db->inTransaction()) sf_premium_ensure_schema($db);
     $now = $now ?? time();
     $until = 0;
 
