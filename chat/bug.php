@@ -2,15 +2,7 @@
 /**
  * chat/bug.php — HATA BİLDİRİMİ EKRANI
  *
- * ★ Alt çubuktaki BUG REPORT düğmesi doğrudan burayı açar.
- *   ⛔ Web sohbeti KALDIRILDI; alt çubukta yalnız WEBSHOP ve BUG REPORT var.
- *      Bu ekranın sohbetle bağı kalmadı (eskiden CSS/şema oradan geliyordu).
- *
- * ⚠️ NEDEN IFRAME SAYFASI: oyun bir Unity WebGL yapısı ve klavye olaylarını
- *    `document` seviyesinde kendine alıyor — form doğrudan oyun sayfasına
- *    basılsaydı YAZI YAZILAMAZDI. iframe ayrı belge olduğu için Unity'nin
- *    dinleyicileri oraya ulaşmıyor (webshop da tam olarak bu yüzden çalışıyor).
- *    Oyun istemcisine (`res/sfgame3/*`) DOKUNULMUYOR.
+ * Opened in a separate tab so the game cannot capture form input.
  *
  * ⚠️ CAPTCHA ZORUNLU (kullanıcı isteği): bu ekran doğrudan ticket açıyor, yani
  *    herkese açık bir veritabanı yazma yolu. Korumasız bırakılsaydı bir betik
@@ -80,7 +72,7 @@ if ($signedIn) {
 		</svg>
 		Report a bug
 	</span>
-	<button type="button" class="wc-bugclose" id="wc-bug-close" title="Close">&times;</button>
+	<button type="button" class="wc-bugclose" id="wc-bug-close" aria-label="Close tab" title="Close tab">&times;</button>
 </div>
 
 <form class="wc-bugform" id="wc-form-bug" autocomplete="off">

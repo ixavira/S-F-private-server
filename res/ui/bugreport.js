@@ -1,9 +1,6 @@
 /**
  * res/ui/bugreport.js — HATA BİLDİRİMİ EKRANI MANTIĞI (Faz 10 · N-5)
  *
- * `chat/bug.php` içinde, yani **iframe'in içinde** çalışır (Unity klavye
- * yakalaması yüzünden — ayrıntı o dosyanın başında).
- *
  * ⚠️ Ticket açma mantığı BURADA DEĞİL: `chat/api.php?a=bug`. Bu dosya yalnız
  *    formu gönderiyor ve sonucu gösteriyor. Captcha da sunucuda doğrulanıyor.
  */
@@ -44,6 +41,10 @@
 	 *    kapanmıyordu. Değeri `bug.php` `?po=`den DOĞRULAYARAK veriyor; boşsa
 	 *    kendi origin'imize düşüyoruz (aynı host durumu = eski davranış). */
 	function closeMe() {
+		if (window.parent === window) {
+			window.close();
+			return;
+		}
 		try {
 			if (window.parent && window.parent !== window) {
 				var hedef = window.WC_PARENT_ORIGIN || window.location.origin;
