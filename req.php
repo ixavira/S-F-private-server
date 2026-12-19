@@ -223,8 +223,10 @@ function ensureSystemSchema(PDO $db): void
 	        `sf_enforce_level_cap()` ile duzeliyor — bu tarama HIC girmeyenler icin. */
 	// v6: Arena Manager balances may exceed signed BIGINT.
 	// v7: uncapped Tavern rolls and the accepted quest's final silver reward.
+	// v8: apply the normal level cap without touching Mystic.
 	// v9: initialize Mystic before first gameplay, with independent markers per world.
-	$cacheFile = __DIR__ . '/tmp/schema_check_v9_' . (int) $GLOBALS['sfServerNo'] . '.txt';
+	// v10: run both checks on worlds that already have a v8 or v9 marker.
+	$cacheFile = __DIR__ . '/tmp/schema_check_v10_' . (int) $GLOBALS['sfServerNo'] . '.txt';
 	$now = time();
 	if (file_exists($cacheFile)) {
 		$lastCheck = (int) file_get_contents($cacheFile);
@@ -4973,7 +4975,7 @@ if ($ssid != "00000000000000000000000000000000") {
 		}
 
 		// Blacksmith-Fix
-		if (in_array($currSpecialSub, [17154, 33564, 2820, 41820, 22786, 84245])) {
+		if (sf_event_on('blacksmith')) {
 			$stmt = $db->prepare("SELECT blacksmith FROM players WHERE ID = :id");
 			$stmt->execute([':id' => (int) $playerData['ID']]);
 			$blacksmithData = $stmt->fetchColumn();

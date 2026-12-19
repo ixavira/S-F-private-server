@@ -838,8 +838,8 @@ class Account extends Player {
 		$ret[236] = -((int)($this->data['quest_exp2'] % 163) + 1);
 		$ret[237] = -((int)($this->data['quest_exp3'] % 163) + 1);
 
-		// Etkinlik 22/105 (oyunun KENDİ özelliği): görevlerden biri özel görünüme geçer.
-		if (Misc::getEvent()[0] == 22 || Misc::getEvent()[0] == 105) {
+		// Lucky Day gives one quest its special appearance.
+		if (sf_event_on('luckyday')) {
 			$specialIndex = ($this->data['quest_exp1'] % 3);
 			$ret[229 + $specialIndex] = 7;
 			$ret[232 + $specialIndex] = 1;
@@ -2213,8 +2213,7 @@ class Account extends Player {
 			$state = $this->normalizeBlacksmithState($playerRow['blacksmith'] ?? '0');
 			$today = Misc::getNow();
 			if ($state[3] !== $today) {
-				$eventBits = (int) ($GLOBALS['currSpecialSub'] ?? 0);
-				$state[2] = ($eventBits === 17154 || $eventBits === 33564) ? 15 : 5;
+				$state[2] = sf_event_on('blacksmith') ? 15 : 5;
 				$state[3] = $today;
 			}
 			if ($state[2] <= 0) $this->abortBlacksmithMutation($db, $ownTransaction, '&Error:no dismantles left');
@@ -2741,7 +2740,7 @@ class Account extends Player {
 			$reqExp = Account::getWcRequiredExp($this->data['wcaura']);
 			//dennis wc xp boost
 			//$this->data['wcexp'] += 25;
-			if ($GLOBALS["currSpecialSub"] == 1055 || $GLOBALS["currSpecialSub"] == 1153 || $GLOBALS["currSpecialSub"] == 33564 || $GLOBALS["currSpecialSub"] == 2820 || $GLOBALS["currSpecialSub"] == 41495 || $GLOBALS["currSpecialSub"] == 21020 || $GLOBALS["currSpecialSub"] == 41820 || $GLOBALS["currSpecialSub"] == 84245) {
+			if (sf_event_on('toilet')) {
 				$this->data['wcexp'] += 50;
 				$wcdate = $GLOBALS["CURRTIME"]; // Zeitstempel auf das aktuelle Datum setzen
 			} else {
@@ -3553,7 +3552,12 @@ class Account extends Player {
 		return false;
 	}
 	//lvling up displaying and all that shit
-	//Exptype By Greg (for more than bigint limit i guess)
+	// Use the same single-grant ceiling for the Tavern preview and payout.
+	private static function xpGrantLimit(int $level): int {
+		$singleGrantFraction = max(0.01, min(1.0, (float)($GLOBALS['gameplayXpSingleGrantLevelCap'] ?? 1.0)));
+		return max(1, (int)floor(Player::getExp(max(0, (int)$level - 1)) * $singleGrantFraction));
+	}
+
 	public function addExp($exp, $applyBoost = true){
 		/* ★ XP BOOST (ROADMAP F-1, sf/boost.php). Burası XP'nin TEK merkezi girişi —
 		   7 çağrı buraya akıyor (görev, dungeon, God Mayhem, günlük görev, çark) →
@@ -3567,8 +3571,7 @@ class Account extends Player {
 		/* One mutation may never inject more than one full level requirement. This
 		   is a progression invariant: oversized rewards are clamped before the
 		   level loop, so a replay/misconfiguration cannot jump hundreds of levels. */
-		$singleGrantFraction = max(0.01, min(1.0, (float)($GLOBALS['gameplayXpSingleGrantLevelCap'] ?? 1.0)));
-		$singleGrantCap = max(1, (int)floor(Player::getExp(max(0, (int)$this->data['lvl'] - 1)) * $singleGrantFraction));
+		$singleGrantCap = self::xpGrantLimit((int)$this->data['lvl']);
 		if($exp > $singleGrantCap){
 			if(function_exists('sf_log_game_event'))
 				sf_log_game_event('economy.xp_grant_capped', ['player'=>(int)$this->data['ID'], 'requested'=>(string)$exp, 'granted'=>(string)$singleGrantCap]);
@@ -3589,19 +3592,10 @@ class Account extends Player {
 		$this->data['exp'] += $exp;
 		$leveledUp = false;
 
-		/* ★★ SEVIYE TAVANI — 2026-08-16, kullanici bildirdi: *"1000 sinirina
-		   ragmen canlida 1033 seviyeye ulasanlar var."*
-
-		   ⛔ TAVAN BU DONGUDE HIC KONTROL EDILMIYORDU. Tek sinir kontrolu
-		      `getQuestReward()` icindeydi ve yalniz GOREV XP'sini sifirliyordu
-		      (`if($lvl >= levelLimit) $exp = 0;`). Ama BURASI XP'nin TEK merkezi
-		      girisi — gorev, zindan, God Mayhem, gunluk gorev, cark ve digerleri
-		      hep buraya akiyor. Gorev disindaki her kaynak tavani deliyordu.
-
-		   Tavanda: seviye artmaz ve **XP birikmez** (`exp = 0`) — gorev tarafinin
-		   zaten yaptiginin aynisi, iki yer artik tutarli. */
-		$__cap = (int) ($GLOBALS['levelLimit'] ?? 0);
-		if ($__cap > 0 && (int) $this->data['lvl'] >= $__cap) {
+		// Mystic already received this grant. Only the normal XP bar stops at the cap.
+		$__cap = sf_normal_level_limit();
+		if ((int)$this->data['lvl'] >= $__cap) {
+			$this->data['lvl'] = $__cap;
 			$this->data['exp'] = 0;
 		} else {
 			while($this->data['exp'] >= Player::getExp($this->data['lvl'] - 1)){
@@ -4756,23 +4750,20 @@ class Account extends Player {
 
 		$silver = $this->tavernQuestSilver($slot);
 
-		if((int)$this->data['lvl'] >= (int)($GLOBALS['levelLimit'] ?? PHP_INT_MAX)){
-			$exp = 0;
-		}else{
-			$xpMult = max(1.0, (float)gm_mult($this->data, 'tavern_exp'));
-			$xpBoost = function_exists('sf_boost_mult') ? max(1.0, (float)sf_boost_mult($this->data, 'xp')) : 1.0;
-			$rawExp = max(0.0, (float)($this->data['quest_exp'.$slot] ?? 0))
-				* $this->getAlbumMultiplier()
-				* (1 + self::getGuildBonusNew((int)$this->data['guild'], 'guild_skill_instructor') / 100)
-				* $xpMult * $xpBoost;
-			$levelNeed = max(1, (int)Player::getExp(max(0, (int)$this->data['lvl'] - 1)));
-			$levelFraction = max(0.01, min(1.0, (float)($GLOBALS['tavernQuestXpLevelFractionCap'] ?? 0.20)));
-			/* ★ Mystic/premium `tavern_exp` also raises the 20%-of-level ceiling (max x2),
-			   same as gold. Without this a high-level quest already sits on the
-			   ceiling and the XP bonus never shows. */
-			$xpMax = max(1, min(2147483000, (int)($GLOBALS['tavernQuestClientValueMax'] ?? 2000000000)));
-			$exp = (int)min((float)$xpMax, floor($levelNeed * $levelFraction * min(2.0, $xpMult)), round($rawExp));
-		}
+		// Apply the level band at quotation, once, including offers already stored in the DB.
+		$level = max(0, (int)$this->data['lvl']);
+		$band = min(10, 1 + intdiv($level, 100));
+		$xpMult = max(1.0, (float)gm_mult($this->data, 'tavern_exp'));
+		$xpBoost = max(1.0, (float)sf_boost_mult($this->data, 'xp'));
+		$rawExp = max(0.0, (float)($this->data['quest_exp'.$slot] ?? 0))
+			* $this->getAlbumMultiplier()
+			* (1 + self::getGuildBonusNew((int)$this->data['guild'], 'guild_skill_instructor') / 100)
+			* $xpMult * $xpBoost;
+		$levelNeed = max(1, (int)Player::getExp(max(0, $level - 1)));
+		$levelFraction = max(0.01, min(1.0, (float)($GLOBALS['tavernQuestXpLevelFractionCap'] ?? 0.20)));
+		$baseXp = min(floor($levelNeed * $levelFraction * min(2.0, $xpMult)), round($rawExp));
+		$xpMax = max(1, min(2147483000, (int)($GLOBALS['tavernQuestClientValueMax'] ?? 2000000000)));
+		$exp = (int)min($xpMax, self::xpGrantLimit($level), $baseXp * $band);
 
 		return ['exp'=>max(0,$exp), 'silver'=>max(0,$silver)];
 	}
@@ -5279,10 +5270,7 @@ class Account extends Player {
 		if ($lvl > 397) {$exp = $exp / 1.0001;}
 		if ($lvl > 398) {$exp = $exp / 1.0001;}
 		if ($lvl > 399) {$exp = $exp / 1.0001;}
-		//Max level by Greg
-		if($lvl >= $GLOBALS["levelLimit"]) {
-			$exp = 0;
-		}
+		// Continue generating XP for Mystic even when ordinary leveling has stopped.
 		$silver = self::getQuestGold($lvl, $goldbonus) * $duration;
 		/*if($perm == '13' && $lvl < 750) {
 			$exp *= 8;

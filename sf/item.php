@@ -737,7 +737,7 @@ private static function setRuneA3A6(&$item, $runeId, $percent){
 		}
     	$epicChance = $GLOBALS['epicbonus'];
 		$gE = Misc::getEvent();
-		if ($gE[4] == 1) {
+		if ($gE[4] == 1 || ($place === 'shop' && function_exists('sf_event_on') && sf_event_on('epic_shop'))) {
 			$epicChance = max($epicChance, $GLOBALS["event_epicbonus"]); // event ASLA temeli dusurmesin
 		}
 		if ($place == 'tower')

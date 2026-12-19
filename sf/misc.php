@@ -480,17 +480,22 @@ function sf_portal_store_fightlog(PDO $db, array $k): void
       nitelikle kalir. Bunu geri almak istenirse ayri ve bilincli bir karar olmali.
    ⚠️ `exp = 0`: tavandaki davranisin aynisi (bkz. addExp). */
 
+function sf_normal_level_limit(): int
+{
+	return max(1, min(999, (int) ($GLOBALS['levelLimit'] ?? 999)));
+}
+
 /** Tek oyuncuyu tavana ceker. Degisiklik yapildiysa true. */
 function sf_enforce_level_cap(PDO $db, array &$playerData): bool
 {
-	$cap = (int) ($GLOBALS['levelLimit'] ?? 0);
+	$cap = sf_normal_level_limit();
 	if ($cap <= 0 || !isset($playerData['lvl'])) { return false; }
-	if ((int) $playerData['lvl'] <= $cap) { return false; }
+	if ((int)$playerData['lvl'] < $cap || ((int)$playerData['lvl'] === $cap && empty($playerData['exp']))) return false;
 
 	$playerData['lvl'] = $cap;
 	$playerData['exp'] = 0;
 	try {
-		$db->prepare('UPDATE players SET lvl = :l, exp = 0 WHERE ID = :i AND lvl > :l2')
+		$db->prepare('UPDATE players SET lvl = :l, exp = 0 WHERE ID = :i AND lvl >= :l2')
 			->execute([':l' => $cap, ':i' => (int) $playerData['ID'], ':l2' => $cap]);
 	} catch (Throwable $e) {
 		// yazilamadi — bellekteki deger yine de dogru, bir sonraki giriste tekrar denenir
@@ -504,11 +509,11 @@ function sf_enforce_level_cap(PDO $db, array &$playerData): bool
  */
 function sf_enforce_level_cap_all(PDO $db): int
 {
-	$cap = (int) ($GLOBALS['levelLimit'] ?? 0);
+	$cap = sf_normal_level_limit();
 	if ($cap <= 0) { return 0; }
 	try {
-		$st = $db->prepare('UPDATE players SET lvl = :l, exp = 0 WHERE lvl > :l2');
-		$st->execute([':l' => $cap, ':l2' => $cap]);
+		$st = $db->prepare('UPDATE players SET lvl = :l, exp = 0 WHERE lvl > :l2 OR (lvl = :atCap AND exp > 0)');
+		$st->execute([':l' => $cap, ':l2' => $cap, ':atCap' => $cap]);
 		return $st->rowCount();
 	} catch (Throwable $e) {
 		return 0;
