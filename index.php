@@ -1768,51 +1768,8 @@ if (is_file($sfCatalogFile)) {
 </script>
 <!-- version: 15.200.230406.1, build date: 06.04.2023 11:21:15 -->
 
-<!-- ═══ FAZ 7 — MENÜ ═══════════════════════════════════════════════════════════
-     Eski "Show Panels" şeridi (#show + stats_1/stats_2 panelleri) ve ayrı Shop
-     simgesi KALDIRILDI. Sebep (kullanıcı): o siyah alan ekran boyutuna göre kaybolup
-     mantıksız duruyordu. Yerine sağ üstte tek MENÜ butonu → kompakt overlay.
-     İçerik menu/ altında; ayrı sayfa AÇILMAZ, bölümler arası gezinirken menü kalır. -->
-<div id="menu-overlay" onclick="if(event.target===this)toggleMenu();">
-	<div id="menu-modal">
-		<span id="menu-close" onclick="toggleMenu()" title="Close">&times;</span>
-		<iframe id="menu-frame" src="about:blank" title="Menu"></iframe>
-	</div>
-</div>
-<style>
-#menu-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.62);z-index:2100;}
-/* Menü penceresi: kullanıcı "biraz daha geniş ve büyük olsun, her şey sıkış sıkış"
-   dedi → genişlik 980→1360, yükseklik %86→%94. Kenarlık ince tutuldu; asıl süslü
-   çerçeveyi menünün KENDİSİ (window3.png) çiziyor, dıştan ikinci bir kalın çerçeve
-   iç alanı gereksiz daraltıyordu. */
-#menu-modal{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);
-	width:96%;max-width:1360px;height:94%;background:#07171d;border:1px solid rgba(240,192,64,.55);
-	border-radius:8px;box-shadow:0 12px 48px rgba(0,0,0,.7);overflow:hidden;}
-#menu-close{position:absolute;top:2px;right:12px;font-size:28px;line-height:1;color:#f0c040;
-	cursor:pointer;z-index:2;font-family:sans-serif;}
-#menu-close:hover{color:#fff;}
-#menu-frame{width:100%;height:100%;border:0;background:#07171d;}
-</style>
 <script>
-/* ═══ OYUNCUNUN BULUNDUGU DUNYANIN KOKU  (D-250) ══════════════════════════════
- * ★ SORUN: tek PLAY mimarisinde sayfa `roadpvp.online`da acilir ama oyuncu
- *   dunya secince oyun isteklerini `s3.roadpvp.online`a atar. Oturum cerezi
- *   (`ssid`) HOST'A OZEL oldugu icin `s3`e yazilir. Menu/webshop penceresi
- *   GORELI yolla acilirsa (`/menu/`) `roadpvp.online`a gider:
- *     · cerez oraya GITMEZ           ⇒ "not logged in"
- *     · DB secimi HTTP_HOST'a bakar  ⇒ s1'e duser, YANLIS DUNYA
- *   Ikisi birden bozuk. Cozum pencereyi oyuncunun dunyasinda acmak; o zaman
- *   hem cerez gider hem DB kendiliginden dogru olur (`$sfServerNo`).
- *
- * ★ DUNYA NEREDEN BILINIYOR: `req.php` giriste `uiauth` bayragina dunya
- *   numarasini yaziyor ve alan adi genisliginde kuruyor (`.roadpvp.online`),
- *   yani `ssid` ile AYNI ISTEKTE. Baska bir isaret yok: `ssid` HttpOnly ve oyun
- *   istemcisi sayfaya haber vermiyor.
- *
- * ⚠️ BOS DONERSE GORELI YOL KULLANILIR — bu, degisiklikten ONCEKI davranisin
- *    ta kendisi. Uc durumda olur: (1) yerelde taban noktasiz, (2) oyuncu zaten
- *    o dunyanin host'undaysa (dogrudan `s3.` girisi / APK), (3) cerez yoksa.
- *    Yani hata halinde eski davranisa duser, bozulmaz. */
+// Unity can switch worlds without a page reload. Only use configured worlds.
 window.sfWorldBase = <?= json_encode(function_exists('sf_world_base') ? sf_world_base() : '') ?>;
 window.sfAllowedUiWorlds = <?= json_encode(array_fill_keys(array_map(
 	'intval',
@@ -1844,99 +1801,16 @@ window.sfWorldUiUrl = function (path) {
 	if (onRoot && no) { url.searchParams.set('sf_world', String(no)); }
 	return url.href;
 };
-function toggleMenu(){
-	var ov=document.getElementById('menu-overlay'), fr=document.getElementById('menu-frame');
-	if(ov.style.display==='block'){ov.style.display='none';fr.src='about:blank';}
-	else{fr.src=window.sfWorldUiUrl('/menu/');ov.style.display='block';}
-}
-document.addEventListener('keydown',function(e){
-	if(e.key==='Escape'){
-		var ov=document.getElementById('menu-overlay');
-		if(ov&&ov.style.display==='block')toggleMenu();
-	}
-});
 </script>
 
-
-<!-- (Faz 7: eski Show/Hide Panels JS bloğu kaldırıldı — yerine toggleMenu().) -->
-
-<?php /* ═══ ALT ÇUBUK — WEBSHOP · BUG REPORT ═══════════════════════════════════
-   ⛔ GENEL SOHBET KALDIRILDI (kullanıcı kararı). Çubukta eskiden üçüncü bir
-      düğme (CHAT ▲/▼) ve yukarı kayan bir panel vardı; ikisi de gitti.
-      Silinen dosyalar: `chat/index.php` · `sf/webchat.php` · `res/ui/webchat.js`
-      · `res/ui/webchat.css` · `res/ui/chatbar.js`.
-      ⚠️ Oyunun KENDİ lonca sohbetiyle (`sf/chat.php`) ilgisi YOK, o duruyor.
-
-   ⚠️ Yalnız OTURUM AÇMIŞ oyuncuya çizilir: `ssid` çerezi yoksa bug ucu zaten
-      401 döner, çubuğu göstermek boş yere kafa karıştırırdı.
-   ⚠️ Tawk.to canlı destek betiği BİLEREK EKLENMEDİ — kullanıcı 2026-07-28'de
-      vazgeçti (x.txt §5'in ilk maddesi). Yerine oyuncu, aynı çubuktaki
-      BUG REPORT ile kendi hesabından destek talebi açıyor.
-   ⚠️ `res/sfgame3/*` (oyun istemcisi) DEĞİŞTİRİLMEZ — bu katman tamamen
-      istemcinin ÜSTÜNE bindirilen ayrı bir DOM.
-   ⚠️ Hata bildirimi hâlâ iframe (`chat/bug.php`): Unity WebGL klavyeyi
-      `document` seviyesinde yakalıyor, form doğrudan buraya basılsaydı yazı
-      yazılamazdı (webshop da tam olarak bu yüzden iframe). */ ?>
-<?php /* ⛔ D-155 — ONCEKI HAL: bu blok tumuyle `if (!empty($_COOKIE['ssid']))` icindeydi.
-         Yani cubugun CSS/JS'i YALNIZ sayfa basilirken oturum varsa yukleniyordu.
-         Giris/kayit Unity ICINDE oluyor ve sayfa YENILENMIYOR ⇒ yeni giren oyuncuda
-         cubuk sayfayi elle yenileyene kadar HIC gelmiyordu (kullanici bildirimi:
-         *"hesap yaratsa bile sayfayi yenilemeden ... yeni paneller gelmedi"*).
-
-         YENI HAL: CSS her zaman yuklenir (cubuk DOM'u yokken tamamen etkisiz),
-         JS ise girisli olundugunda — sayfa acilirken ya da SONRADAN — enjekte edilir.
-         ⚠️ `bottombar.js` gec enjeksiyona UYGUN: dosyanin sonunda
-            `readyState==='loading' ? DOMContentLoaded : build()` var, yani
-            yuklendiginde kendini hemen kuruyor. */ ?>
-<link rel="stylesheet" href="/res/ui/bottombar.css?v=<?= @filemtime($_SERVER['DOCUMENT_ROOT'] . '/res/ui/bottombar.css') ?: 1 ?>">
-<script>
-(function () {
-	'use strict';
-	var SRC = '/res/ui/bottombar.js?v=<?= @filemtime($_SERVER['DOCUMENT_ROOT'] . '/res/ui/bottombar.js') ?: 1 ?>';
-	var injected = false;
-
-	/* ⚠️ `ssid` OKUNAMAZ (HttpOnly, bilerek — admin CSRF jetonunu da uretiyor).
-	   Bunun yerine `req.php` girisle birlikte sir tasimayan `uiauth` bayragini
-	   kuruyor; burada YALNIZ o okunuyor. Ag istegi YOK — sadece document.cookie.
-	   ⚠️ DEGER ARTIK DUNYA NUMARASI (D-250), sabit `1` DEGIL. Eski kalip
-	      `uiauth=1` idi ve World2+ oyuncusunda ESLESMEZ ⇒ cubuk hic cizilmezdi.
-	      `\d+` her dunyayi karsilar; `1` de hala eslesir (geriye uyumlu). */
-	function girisli() {
-		return typeof window.sfCurrentUiWorld === 'function' && window.sfCurrentUiWorld() > 0;
-	}
-
-	function cubuguYukle() {
-		if (injected) { return; }
-		injected = true;
-		var s = document.createElement('script');
-		s.src = SRC;
-		(document.body || document.documentElement).appendChild(s);
-	}
-
-	function uygula() {
-		var on = girisli();
-		/* Cikista cubuk DOM'u kalabilir; gizlemeyi govde sinifiyla yapiyoruz ki
-		   bottombar.js'in ic yapisina bagimli olmayalim. */
-		document.body.classList.toggle('wc-logged-out', !on);
-		if (on) { cubuguYukle(); }
-	}
-
-	/* Surekli izleniyor (ag maliyeti YOK): giris de cikis da yakalanir.
-	   ⚠️ Eski "Show Panels" seridi 2-4 sn'de bir SUNUCUYA AJAX atiyordu ve bu
-	      yuzden kaldirilmisti — buradaki kontrol yalniz yerel bir regex. */
-	if (document.readyState === 'loading') {
-		document.addEventListener('DOMContentLoaded', uygula);
-	} else {
-		uygula();
-	}
-	setInterval(uygula, 1000);
-})();
-</script>
-<style>
-/* Girisli degilken cubuk parcalarinin hicbiri gorunmez (DOM zaten kurulmus olsa bile). */
-body.wc-logged-out #wc-bar,
-body.wc-logged-out #wc-bugov { display: none !important; }
-</style>
+<link rel="stylesheet" href="/res/ui/bottombar.css?v=<?= filemtime(__DIR__ . '/res/ui/bottombar.css') ?>">
+<nav class="wc-actions" aria-label="Player shortcuts" hidden>
+	<a class="wc-shop" href="/menu/" target="_blank" rel="noopener noreferrer"
+	   aria-label="Webshop" title="Webshop (opens in a new tab)">Webshop</a>
+	<a class="wc-bug" href="/chat/bug.php" target="_blank" rel="noopener noreferrer"
+	   aria-label="Report Bug" title="Report Bug (opens in a new tab)">Report Bug</a>
+</nav>
+<script src="/res/ui/bottombar.js?v=<?= filemtime(__DIR__ . '/res/ui/bottombar.js') ?>" defer></script>
 
   <!-- Alert Window Start part -->
   <!-- Alert window end part -->
