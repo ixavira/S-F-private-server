@@ -639,6 +639,7 @@ function sf_pay_create_order(PDO $db, int $playerId, array $article, array $pric
 	$identifier = strtolower(trim((string) ($article['identifier'] ?? '')));
 	$isSourceFiles = $identifier === 'source-files';
 	if ($isSourceFiles) {
+		if (empty($GLOBALS['sourceFilesSaleEnabled'])) return null;
 		$isSourceFiles = false;
 		foreach ($content as $row) {
 			if (is_array($row) && strtolower((string) ($row['type'] ?? '')) === 'source_files') {

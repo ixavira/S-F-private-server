@@ -65,7 +65,7 @@ $pending = sf_rw_pending_count($db);
 <h2>Gift card queue</h2>
 <p class="hint">
   Verify each Rewarble code in the vendor's own system <b>before</b> approving.
-  Game packages are credited immediately; source-files payments enter the buyer contact queue.
+  Game packages are credited immediately.
   Approval <b>cannot be undone here</b>.
   <?php if ($pending > 0): ?><br><b><?= (int) $pending ?></b> submission(s) waiting.<?php endif; ?>
 </p>

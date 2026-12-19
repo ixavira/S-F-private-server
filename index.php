@@ -38,6 +38,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'GET'
           gerekli. Yan etki: ciplak adrese ugrayan bir bot da gunluk olay
           rotasyonunu tetikler. Kabul edildi — oyun sayfasi zaten her yuklemede
           ayni seyi yapiyor, ve artik tek uygulamayiz. */
+    define('SF_LANDING_REQUEST', true);
     require_once __DIR__ . '/settings.php';
     require __DIR__ . '/landing.php';
     exit;
@@ -1114,7 +1115,7 @@ $__yapiSurum = static function (string $ad) use ($__yapiDizin): string {
           geçersiz kılar ve varlıkların tamamı yeniden inerdi. */ ?>
             companyName: "Playa Games GmbH",
             productName: "Privdo",
-            productVersion: "15.200.230406.1",
+            productVersion: <?= json_encode($webClientVersion, JSON_HEX_TAG) ?>,
         // matchWebGLToCanvasSize: false, // Uncomment this to separately control WebGL canvas render size and DOM element size.
         // devicePixelRatio: 1, // Uncomment this to override low DPI rendering on high DPI displays.
         };

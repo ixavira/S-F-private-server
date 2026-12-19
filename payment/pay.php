@@ -41,6 +41,10 @@ $sourceCheckout = (string) ($_GET['source'] ?? '') === '1'
     && (string) ($_GET['ref'] ?? '') === '';
 $sourceCheckoutError = '';
 $sourceSaleEnabled = !empty($GLOBALS['sourceFilesSaleEnabled']);
+if ($sourceCheckout && !$sourceSaleEnabled) {
+    http_response_code(410);
+    exit('This offer is no longer available.');
+}
 $sourcePriceCents = max(0, (int) ($GLOBALS['sourceFilesPriceCents'] ?? 35000));
 $sourceCurrency = strtoupper((string) ($GLOBALS['sourceFilesCurrency'] ?? 'EUR'));
 $sourceValues = [
