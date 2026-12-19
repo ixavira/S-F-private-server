@@ -232,6 +232,7 @@ $catRows = $catalog ? $flatten($catalog) : [];
   </p>
 </div>
 
+<?php if (!empty($sourceRows) || !empty($GLOBALS['sourceFilesSaleEnabled'])): ?>
 <h2 id="source-files-buyers" style="margin-top:18px">Source Files Buyers</h2>
 <div class="panel">
 <?php if (!$sourceRows): ?>
@@ -284,6 +285,7 @@ $catRows = $catalog ? $flatten($catalog) : [];
 <?php endif; ?>
 </div>
 
+<?php endif; ?>
 <h2 style="margin-top:18px">Revenue (delivered orders only)</h2>
 <div class="adm-grid">
   <div class="adm-kpi"><b><?= sf_admin_n($sum['orders']) ?></b><span>Delivered orders</span></div>

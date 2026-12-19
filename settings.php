@@ -31,10 +31,9 @@ $cpSalt = 'uW9KKm%a0o^x';
 $passSalt = 'ahHoj2woo1eeChiech6ohphoB7Aithoh';
 
 // Server
-// Marka (N-6): "RoadPVP.ONLINE". Landing bunu iki renge ayırır — `RoadPVP` beyaz,
-// `.ONLINE` altın (bkz. landing/index.php `$brandName`/`$brandDot`).
-// ⚠️ Ayraçtan (`-`) sonrası alt başlık olarak kullanılır; biçimi bozmayın.
-$gameName = 'RoadPVP.ONLINE - Private Server';
+// Display name and WebGL build are independent of domain routing and server protocol.
+$gameName = 'ElpisSF';
+$webClientVersion = '15.200.230406.1';
 $clientWeb = 's1.roadpvp.online';
 $countryCode = 'eu';
 $defLang = 'eu';
@@ -764,7 +763,7 @@ $fortStartingStone = 0;
 $dailyQuestExpPercent = 0.15;
 
 // Core balance
-$xpbonus = 2;
+$xpbonus = 1;
 $goldbonus = 5;
 $mushbonus = 1;
 $epicbonus = 60;
@@ -772,7 +771,7 @@ $soulbonus = 5;
 
 $statPlus = 1;
 $levelLimit = 999;
-$sourceFilesSaleEnabled = true;
+$sourceFilesSaleEnabled = false;
 $sourceFilesPriceCents = 30000; // 350.00 EUR; landing ve siparis ayni kaynagi kullanir
 $sourceFilesCurrency = 'EUR';
 $hunterrevivechance = 44;
@@ -1136,7 +1135,7 @@ $hellevatorMerchantRerollCost = 1;
 $justBestPots = true;
 $infiniteBeer = false;
 $infiniteWheel = false;
-$skipAdventureTravel = true;
+$skipAdventureTravel = false;
 $adventureMushSkip = 1;
 
 // Messages and client

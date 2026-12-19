@@ -136,9 +136,9 @@ function sf_ann_legacy_motd(PDO $db): ?string
  *
  * @return array<int,array<string,mixed>>
  */
-function sf_ann_active(PDO $db, int $limit = 10): array
+function sf_ann_active(PDO $db, int $limit = 10, bool $ensureSchema = true): array
 {
-    sf_ann_ensure_schema($db);
+    if ($ensureSchema) sf_ann_ensure_schema($db);
     try {
         $st = $db->prepare(
             'SELECT * FROM sf_announcements

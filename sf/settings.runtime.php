@@ -38,6 +38,11 @@ if (isset($GLOBALS['db']) && $GLOBALS['db'] instanceof PDO) {
         $db->exec("SET sql_mode=''");
         $GLOBALS['db'] = $db;
     } catch (PDOException $e) {
+        // The public homepage can still show downloads, help and other worlds.
+        if (defined('SF_LANDING_REQUEST') && SF_LANDING_REQUEST) {
+            $db = null;
+            return;
+        }
         die('Database connection failed: ' . $e->getMessage());
     }
 } else {
